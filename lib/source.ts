@@ -3,6 +3,7 @@ import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons';
 import { docsRoute } from './shared';
 import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
+import { isPagesExport, withBasePath } from './site-path';
 
 const docs = defineDocs({
   dir: 'content/docs',
@@ -25,6 +26,10 @@ export const source = loader({
 });
 
 export const docsLlms = llms(source, {
+  renderUrl({ url }) {
+    if (!isPagesExport || !url.startsWith('/') || url.startsWith('//')) return url;
+    return withBasePath(`/llms.mdx${url}`);
+  },
   renderPage: async (page) => `# ${page.data.title} (${page.url})
 
 ${await page.data.getText('processed')}`,

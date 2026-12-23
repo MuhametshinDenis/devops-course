@@ -49,3 +49,15 @@ pnpm build
 ```
 
 Команды проверяют типы TypeScript, запускают линтер и собирают сайт для запуска через `pnpm start`.
+
+## Публикация на GitHub Pages
+
+В настройках репозитория откройте **Settings → Pages → Build and deployment** и выберите **GitHub Actions** в поле **Source**. [Инструкция GitHub](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+Пайплайн [Deploy documentation to GitHub Pages](./.github/workflows/deploy-pages.yml) запускается при обновлении ветки `main` или вручную из вкладки **Actions**. Он собирает статический сайт в `out/` и публикует его по адресу, указанному в результате задания **deploy**.
+
+Чтобы проверить статическую сборку локально с префиксом репозитория, выполните:
+
+```bash
+PAGES_EXPORT=true NEXT_PUBLIC_BASE_PATH=/devops-course pnpm build --webpack
+```

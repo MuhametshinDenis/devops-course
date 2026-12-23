@@ -6,6 +6,8 @@ description: Выбор установочного пакета VirtualBox дл�
 import { Callout } from "fumadocs-ui/components/callout"
 import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 
+import { withBasePath } from "@/lib/site-path"
+
 **VirtualBox** позволяет запускать виртуальные машины. Операционная система вашего компьютера называется **основной**, а система внутри виртуальной машины - **гостевой**. В этом уроке вы установите VirtualBox на основной компьютер. Гостевую Ubuntu Server установите в следующем уроке.
 
 ## Шаг 1. Скачайте пакет для своей системы
@@ -14,7 +16,7 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 
 <figure className="flex flex-col items-center">
   <img
-    src="/chapter-1/virtualbox-platform-packages.png"
+    src={withBasePath("/chapter-1/virtualbox-platform-packages.png")}
     alt="Раздел пакетов VirtualBox для основных операционных систем"
     className="m-0"
   />
@@ -63,7 +65,7 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 
 <figure className="flex flex-col items-center">
   <img
-    src="/chapter-1/virtualbox-home-screen.png"
+    src={withBasePath("/chapter-1/virtualbox-home-screen.png")}
     alt="Главное окно VirtualBox после установки"
     className="m-0"
   />

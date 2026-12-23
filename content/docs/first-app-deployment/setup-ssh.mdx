@@ -6,6 +6,8 @@ description: Установка OpenSSH на Ubuntu Server, проброс по�
 import { Callout } from "fumadocs-ui/components/callout"
 import { Tab, Tabs } from "fumadocs-ui/components/tabs"
 
+import { withBasePath } from "@/lib/site-path"
+
 **SSH (Secure Shell)** позволяет открыть командную строку другого компьютера через зашифрованное соединение. В этой лабораторной вы будете управлять Ubuntu Server из терминала на своём компьютере, не переключаясь на консоль VirtualBox.
 
 Вам понадобится виртуальная машина с установленной Ubuntu Server из [предыдущего урока](./install-ubuntu-server.mdx), а также имя и пароль пользователя, заданные при установке.
@@ -56,7 +58,7 @@ systemctl status ssh.service
 
 <figure className="flex flex-col items-center">
   <img
-    src="/chapter-1/virtualbox-ssh-vm-settings.png"
+    src={withBasePath("/chapter-1/virtualbox-ssh-vm-settings.png")}
     alt="Настройки виртуальной машины в VirtualBox"
     className="m-0"
   />
@@ -69,7 +71,7 @@ systemctl status ssh.service
 
 <figure className="flex flex-col items-center">
   <img
-    src="/chapter-1/virtualbox-ssh-network-port-forwarding.png"
+    src={withBasePath("/chapter-1/virtualbox-ssh-network-port-forwarding.png")}
     alt="Раздел проброса портов в настройках сети VirtualBox"
     className="m-0"
   />
@@ -91,7 +93,7 @@ systemctl status ssh.service
 
 <figure className="flex flex-col items-center">
   <img
-    src="/chapter-1/virtualbox-ssh-port-forwarding-rule.png"
+    src={withBasePath("/chapter-1/virtualbox-ssh-port-forwarding-rule.png")}
     alt="Диалог настройки правила проброса SSH-порта"
     className="m-0"
   />

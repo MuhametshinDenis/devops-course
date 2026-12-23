@@ -1,6 +1,7 @@
 import { getMDXComponents } from "@/components/mdx"
 import { getPageImageUrl, gitConfig } from "@/lib/shared"
 import { source } from "@/lib/source"
+import { isPagesExport, withBasePath } from "@/lib/site-path"
 import {
   DocsBody,
   DocsDescription,
@@ -20,7 +21,10 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   if (!page) notFound()
 
   const MDX = page.data.body
-  const markdownUrl = `${page.url}.md`
+  const markdownPath = `${page.url}.md`
+  const markdownUrl = isPagesExport
+    ? withBasePath(`/llms.mdx${markdownPath}`)
+    : markdownPath
 
   return (
     <DocsPage
@@ -80,7 +84,7 @@ export async function generateMetadata(
     title: page.data.title,
     description: page.data.description,
     openGraph: {
-      images: getPageImageUrl(page).url,
+      images: withBasePath(`/${getPageImageUrl(page).url.replace(/^\//, "")}`),
     },
   }
 }
