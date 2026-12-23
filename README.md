@@ -1,45 +1,51 @@
-# devops-course
+![Баннер курса DevOps](./assets/banner.png)
 
-This is a Next.js application generated with
-[Create Fumadocs](https://github.com/fuma-nama/fumadocs).
+Это русскоязычный курс для студентов, которые впервые работают с Linux-серверами, развёртыванием и автоматизацией. В лабораторных работах вы развернёте [MiniMarket](https://github.com/MuhametshinDenis/devops-course-project-01), учебный интернет-магазин, и последовательно настроите его инфраструктуру: от ручного запуска на виртуальной машине до развёртывания в Kubernetes.
 
-Run development server:
+В этом репозитории находятся сайт курса и материалы лабораторных. Сайт построен на Next.js и Fumadocs, уроки написаны в MDX.
+
+## Программа курса
+
+| №   | Лабораторная работа                  | Инструменты и темы                                         |
+| --- | ------------------------------------ | ---------------------------------------------------------- |
+| 1   | Первое развёртывание приложения      | VirtualBox, Ubuntu Server, SSH, PostgreSQL, systemd, Nginx |
+| 2   | Git и основы CI/CD                   | Git, GitLab, автоматические проверки                       |
+| 3   | Знакомство с облачными платформами   | Vercel, Supabase                                           |
+| 4   | Docker и контейнеризация             | Dockerfile, Docker Compose, тома                           |
+| 5   | Автоматизация сборки и развёртывания | GitLab CI/CD, Container Registry, откат релиза             |
+| 6   | Автоматизация инфраструктуры         | Ansible, inventory, playbooks                              |
+| 7   | Kubernetes и оркестрация контейнеров | K3s, kubectl, Ingress                                      |
+
+Начните с [главы о первом развёртывании](./content/docs/first-app-deployment/index.mdx). Полный перечень тем и ожидаемых результатов есть в [плане курса](./COURSE_PLAN.md).
+
+## Локальный запуск сайта
+
+Рекомендуемое окружение: Node.js 24 и pnpm 12. В корне репозитория выполните:
 
 ```bash
-npm run dev
-# or
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-yarn dev
 ```
 
-Open http://localhost:3000 with your browser to see the result.
+Откройте [лендинг](http://localhost:3000) или сразу перейдите к [материалам курса](http://localhost:3000/docs).
 
-## Explore
+## Структура репозитория
 
-In the project, you can see:
+| Путь                             | Назначение                                                    |
+| -------------------------------- | ------------------------------------------------------------- |
+| [content/docs/](./content/docs/) | Уроки в MDX и файлы `meta.json`, задающие порядок страниц     |
+| [app/](./app/)                   | Лендинг, страницы документации и поиск                        |
+| [public/](./public/)             | Изображения для сайта и уроков                                |
+| [assets/](./assets/)             | Изображения для оформления репозитория, включая баннер README |
 
-- `lib/source.ts`: Code for content source adapter, [`loader()`](https://fumadocs.dev/docs/headless/source-api) provides the interface to access your content.
-- `lib/layout.shared.tsx`: Shared options for layouts, optional but preferred to keep.
+Правила оформления уроков и изображений описаны в [AGENTS.md](./AGENTS.md).
 
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | The route group for your landing page and other pages. |
-| `app/docs`                | The documentation layout and pages.                    |
-| `app/api/search/route.ts` | The Route Handler for search.                          |
+## Проверки и сборка
 
-### Fumadocs MDX
+```bash
+pnpm types:check
+pnpm lint
+pnpm build
+```
 
-Collections are defined with the [Macro API](https://fumadocs.dev/docs/mdx/macro) in `lib/source.ts`.
-
-Read the [Introduction](https://fumadocs.dev/docs/mdx) for further details.
-
-## Learn More
-
-To learn more about Next.js and Fumadocs, take a look at the following
-resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js
-  features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-- [Fumadocs](https://fumadocs.dev) - learn about Fumadocs
+Команды проверяют типы TypeScript, запускают линтер и собирают сайт для запуска через `pnpm start`.

@@ -1,0 +1,6 @@
+{
+  "title": "Основное",
+  "description": "The description of root folder (optional)",
+  "root": true,
+  "pages": ["index", "first-app-deployment"]
+}

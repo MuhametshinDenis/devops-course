@@ -1,0 +1,182 @@
+---
+title: Развёртывание приложения
+description: Клонирование MiniMarket, настройка подключения к PostgreSQL, сборка и запуск Web и API через systemd.
+---
+
+import { File, Files, Folder } from "fumadocs-ui/components/files"
+
+В этом уроке вы скопируете исходный код MiniMarket, подключите его к [подготовленной базе PostgreSQL](./setup-postgresql.mdx) и запустите обе части приложения как службы Ubuntu. Все команды выполняйте **в терминале Ubuntu через SSH**.
+
+## Как устроен MiniMarket
+
+| Компонент                                  | Что делает                                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Web** - `apps/web`, Next.js, порт `3000` | Показывает страницы магазина. Браузер отправляет запросы за данными по адресам, которые начинаются с `/api/`.                              |
+| **API** - `apps/api`, NestJS, порт `8000`  | Обрабатывает запросы, например вход в магазин и чтение каталога. API - это набор адресов и правил, по которым клиент обращается к серверу. |
+| **PostgreSQL** - порт `5432`               | Хранит пользователей, сеансы и товары. К базе обращается API через Prisma - библиотеку для работы с данными.                               |
+
+## Шаг 1. Скопируйте исходный код на сервер
+
+Установите Git и вспомогательные программы в Ubuntu. Git копирует проект из репозитория, `curl` скачивает файлы и помогает проверять HTTP-ответы, а `nano` нужен для редактирования конфигурации.
+
+```bash title="Клонирование учебного проекта"
+sudo apt update
+sudo apt install git curl nano
+cd ~
+git clone https://github.com/MuhametshinDenis/devops-course-project-01.git
+cd devops-course-project-01
+pwd
+ls -a
+```
+
+`cd` меняет текущий каталог, `~` обозначает домашний каталог вашего пользователя, а `pwd` показывает полный путь к текущему каталогу. `ls -a` выводит файлы, включая скрытые, например `.env.example`. Если вы уже клонировали репозиторий, перейдите в существующий каталог вместо повторного клонирования.
+
+<Files>
+  <Folder name="devops-course-project-01" defaultOpen>
+    <Folder name="apps" defaultOpen>
+      <Folder name="api" />
+      <Folder name="web" />
+    </Folder>
+    <File name=".env.example" />
+    <File name="README.md" />
+    <File name="docker-compose.yml" />
+  </Folder>
+</Files>
+
+Корнем репозитория называется каталог `devops-course-project-01`. В нём находится шаблон настроек `.env.example`. Файл Docker Compose пригодится в следующих лабораторных. Сейчас PostgreSQL устанавливается прямо в Ubuntu.
+
+## Шаг 2. Установите Node.js и pnpm
+
+**Node.js** запускает серверные программы на JavaScript. **npm** устанавливается вместе с Node.js. Через него мы установим **pnpm**, менеджер зависимостей этого проекта. Зависимости - это библиотеки и инструменты, указанные в `package.json`.
+
+```bash title="Установка Node.js 24 и pnpm"
+curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/nodesource-setup-24.sh
+sudo bash /tmp/nodesource-setup-24.sh
+sudo apt install nodejs
+sudo npm install --global pnpm@12.23.0
+
+node --version
+npm --version
+pnpm --version
+command -v node
+```
+
+Скрипт NodeSource подключает репозиторий пакетов для Node.js 24. Проверьте, что `node --version` начинается с `v24.`, а `pnpm --version` выводит `12.23.0`. Запомните путь из `command -v node`. В примерах ниже используется `/usr/bin/node`.
+
+## Шаг 3. Настройте переменные окружения и соберите приложения
+
+Переменные окружения передают программе настройки, которые различаются между установками. Здесь они задают адрес базы, пароль и порты. Создайте личный файл настроек из шаблона **в корне репозитория**:
+
+```bash title="Подготовка файла .env"
+cd ~/devops-course-project-01
+cp -n .env.example .env
+chmod 600 .env
+nano .env
+```
+
+`cp -n` сохраняет исходный шаблон и оставляет существующий `.env` при повторном запуске. `chmod 600` даёт читать и менять файл только его владельцу. В редакторе приведите значения к следующему виду:
+
+```dotenv title=".env"
+DATABASE_USER=minimarket
+DATABASE_PASSWORD=ЗАМЕНИТЕ_НА_СВОЙ_ПАРОЛЬ
+DATABASE_HOST=127.0.0.1
+DATABASE_PORT=5432
+DATABASE_NAME=minimarket
+DATABASE_URL="postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}?schema=public"
+
+APPLICATION_API_PORT=8000
+API_URL=http://127.0.0.1:8000
+```
+
+Подставьте пароль, заданный командой `\password`. `DATABASE_URL` использует значения из строк выше. Сохраните файл комбинацией **Ctrl+O**, затем Enter, и выйдите через **Ctrl+X**. Файл `.env` содержит пароль базы, поэтому храните его на сервере и не добавляйте в Git.
+
+```bash title="Установка зависимостей, миграции и сборка"
+pnpm -C apps/api install --frozen-lockfile
+pnpm -C apps/web install --frozen-lockfile
+
+pnpm -C apps/api db:generate
+pnpm -C apps/api db:migrate
+
+pnpm -C apps/api build
+pnpm -C apps/web build
+```
+
+- `-C` задаёт каталог, в котором pnpm выполнит команду. Все команды выше можно запускать из корня репозитория.
+- `--frozen-lockfile` устанавливает версии библиотек из существующего `pnpm-lock.yaml` и сообщает об ошибке, если список зависимостей расходится с этим файлом.
+- `db:generate` создаёт Prisma Client, через который API работает с базой.
+- `db:migrate` применяет готовые миграции. Миграция - это описанное в коде изменение структуры базы, например добавление таблицы.
+- `build` собирает серверную и веб-часть для запуска. Выполняйте дальнейшие шаги после успешной сборки обеих частей.
+
+## Шаг 4. Настройте фоновый запуск и автозапуск
+
+**systemd** управляет службами Ubuntu. Он запускает приложение в фоне, сохраняет журнал и может перезапустить процесс после сбоя. Приложения продолжат работать после закрытия SSH-сеанса, а включённые службы запустятся при следующей загрузке Ubuntu.
+
+Проверьте имя пользователя и полный путь к проекту:
+
+```bash title="Проверка значений для конфигурации служб"
+whoami
+cd ~/devops-course-project-01
+pwd
+command -v node
+```
+
+В двух файлах ниже замените `alexandr` на имя из `whoami`, путь `/home/alexandr/devops-course-project-01` на результат `pwd`, а `/usr/bin/node` на путь из `command -v node`, если он отличается.
+
+Откройте `sudo nano /etc/systemd/system/minimarket-api.service` и вставьте:
+
+```ini title="/etc/systemd/system/minimarket-api.service"
+[Unit]
+Description=MiniMarket API
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=alexandr
+WorkingDirectory=/home/alexandr/devops-course-project-01/apps/api
+ExecStart=/usr/bin/node dist/main.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Затем откройте `sudo nano /etc/systemd/system/minimarket-web.service` и вставьте:
+
+```ini title="/etc/systemd/system/minimarket-web.service"
+[Unit]
+Description=MiniMarket Web
+After=minimarket-api.service
+
+[Service]
+User=alexandr
+WorkingDirectory=/home/alexandr/devops-course-project-01/apps/web
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`WorkingDirectory` задаёт каталог приложения. Это важно, потому что обе части MiniMarket ищут корневой `.env` относительно своего каталога. `ExecStart` указывает, какой процесс запустить, а `User` задаёт обычного пользователя Ubuntu, от имени которого он работает.
+
+```bash title="Запуск служб и проверка портов"
+sudo systemctl daemon-reload
+sudo systemctl enable --now minimarket-api minimarket-web
+systemctl is-active minimarket-api minimarket-web
+curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/docs-json
+curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/
+```
+
+`daemon-reload` перечитывает файлы служб, а `enable --now` включает автозапуск и запускает службы сразу. Ожидайте две строки `active`. Обе команды `curl` при успешном HTTP-ответе завершатся без вывода. Если процесс ещё запускается, повторите проверку через несколько секунд.
+
+## Если что-то не работает
+
+| Проблема                                  | Что проверить                                                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm` сообщает о несовпадении lock-файла | Проверьте версию pnpm и каталог приложения. В каждой части проекта свой lock-файл.                                                       |
+| Prisma не может подключиться к базе       | Повторите проверку через `psql`. Сверьте имя базы, пользователя и пароль с корневым `.env`.                                              |
+| Служба не запускается                     | Выполните `sudo journalctl -u minimarket-api -n 50 --no-pager` или ту же команду с `minimarket-web`. Проверьте пути и успешность сборки. |
+
+После успешной проверки обеих служб переходите к [настройке Nginx и доступа к магазину](./setup-nginx.mdx).

@@ -1,0 +1,13 @@
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.landing) {
+    scroll-behavior: smooth;
+  }
+}
+
+.grid {
+  background-image:
+    linear-gradient(to right, var(--color-fd-primary) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-fd-primary) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 68% 32%, black 15%, transparent 76%);
+}

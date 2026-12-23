@@ -1,0 +1,77 @@
+---
+title: Установка VirtualBox
+description: Выбор установочного пакета VirtualBox для основной системы и проверка первого запуска.
+---
+
+import { Callout } from "fumadocs-ui/components/callout"
+import { Tab, Tabs } from "fumadocs-ui/components/tabs"
+
+**VirtualBox** позволяет запускать виртуальные машины. Операционная система вашего компьютера называется **основной**, а система внутри виртуальной машины - **гостевой**. В этом уроке вы установите VirtualBox на основной компьютер. Гостевую Ubuntu Server установите в следующем уроке.
+
+## Шаг 1. Скачайте пакет для своей системы
+
+Откройте [страницу загрузки VirtualBox](https://www.virtualbox.org/wiki/Downloads) и найдите раздел **VirtualBox Platform Packages**. Выберите пакет по операционной системе **своего компьютера**. Например, если на компьютере установлена Windows, выберите пакет для Windows, даже если внутри виртуальной машины будет Ubuntu.
+
+<figure className="flex flex-col items-center">
+  <img
+    src="/chapter-1/virtualbox-platform-packages.png"
+    alt="Раздел пакетов VirtualBox для основных операционных систем"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 1. Выбор установочного пакета VirtualBox
+  </figcaption>
+</figure>
+
+## Шаг 2. Установите VirtualBox
+
+<Tabs items={["Windows", "Linux", "macOS"]}>
+  <Tab value="Windows">
+
+    Выберите **Windows hosts** и запустите скачанный файл `.exe`. Пройдите шаги мастера установки. Когда Windows запросит разрешение на установку компонентов VirtualBox, подтвердите запрос установщика. После завершения откройте **Oracle VirtualBox** из меню «Пуск».
+
+  </Tab>
+  <Tab value="Linux">
+
+    Выберите **Linux distributions**. Далее выберите пакет для вашего дистрибутива и его версии. Например, если основная система - Ubuntu, её версию можно посмотреть командой `cat /etc/os-release` в терминале основного компьютера.
+
+    Для Ubuntu или Debian откройте терминал в каталоге со скачанным файлом и выполните:
+
+    ```bash title="Установка пакета VirtualBox из файла"
+    sudo apt install ./ИМЯ_ПАКЕТА.deb
+    ```
+
+    Замените `ИМЯ_ПАКЕТА.deb` на точное имя файла. Для других дистрибутивов используйте инструкцию Oracle для вашей системы. После установки откройте **VirtualBox** через меню приложений.
+
+  </Tab>
+  <Tab value="macOS">
+
+    Выберите пакет **macOS / Intel hosts** для Mac с процессором Intel или **macOS / Apple Silicon hosts** для моделей с чипом Apple. Откройте скачанный образ `.dmg` и запустите установщик внутри него. После установки откройте **VirtualBox** из папки «Программы».
+
+  </Tab>
+</Tabs>
+
+<Callout type="info" title="Совместимость виртуальной машины">
+  Автоматическая установка Ubuntu в следующем уроке рассчитана на компьютеры с
+  процессорами Intel и AMD. На компьютере с ARM, например Mac с Apple Silicon,
+  нужен образ Ubuntu для ARM64 и ручная установка гостевой системы.
+</Callout>
+
+## Проверьте запуск VirtualBox
+
+Откройте главное окно VirtualBox и найдите кнопку **New**. Она запускает мастер создания виртуальной машины. На этом этапе список машин может быть пустым.
+
+<figure className="flex flex-col items-center">
+  <img
+    src="/chapter-1/virtualbox-home-screen.png"
+    alt="Главное окно VirtualBox после установки"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 2. Главное окно VirtualBox после установки
+  </figcaption>
+</figure>
+
+Если при первом запуске виртуальной машины VirtualBox сообщит, что аппаратная виртуализация недоступна, проверьте настройки BIOS или UEFI по инструкции производителя компьютера. Настройка может называться **Intel VT-x**, **AMD-V** или **SVM**.
+
+Когда VirtualBox открывается, переходите к [созданию виртуальной машины и установке Ubuntu Server](./install-ubuntu-server.mdx).
