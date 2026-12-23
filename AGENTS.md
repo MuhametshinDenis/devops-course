@@ -8,3 +8,46 @@ This site is built with [Fumadocs](https://fumadocs.dev) on Next.js. The APIs an
 - Changing the theme and colors: https://fumadocs.dev/docs/ui/theme.md
 - Upgrading Fumadocs: https://fumadocs.dev/docs/next/upgrade.md
 - Other tasks: https://fumadocs.dev/llms.txt lists every docs page.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` - verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
+
+## Design system
+
+- The docs use Fumadocs Spacious. The route and page shells live in `app/docs/layout.tsx` and `app/docs/[[...slug]]/page.tsx`. Shared navigation options live in `lib/layout.shared.tsx`, and local layout slots live under `layouts/`. Check which slots the route actually uses before editing a local implementation.
+- Tailwind CSS and the Fumadocs neutral, preset, and Spacious styles are loaded in `app/global.css`. The light theme uses near-white surfaces with a green tint. The dark theme uses charcoal surfaces. Both use green for primary actions and accents. The root layout loads Inter for site typography.
+- Use semantic `fd-*` utilities for UI colors. Use `bg-fd-background` for the page, `bg-fd-card` for cards, `bg-fd-popover` for overlays, and `border-fd-border` for outlines. Pair primary and accent surfaces with their matching foreground tokens. Use `text-fd-muted-foreground` for supporting text and `ring-fd-ring` for keyboard focus.
+- Reuse the Base UI wrappers and shared variants in `components/ui/`, including `buttonVariants` for buttons. Use Lucide icons for controls. Keep the existing responsive navigation, visible keyboard focus, and reduced-motion behavior when editing shared layouts.
+
+## Code style
+
+- Use strict TypeScript and function components. Keep App Router pages and layouts as Server Components by default. Add `"use client"` to components that need client hooks, event handlers, or browser APIs.
+- Use the `@/` alias for project-wide imports and `import type` for type-only dependencies. Reuse `cn` from `lib/cn.ts` to compose conditional classes and shared variants when components already provide them.
+- Follow `.prettierrc` for new code. Use two-space indentation, double quotes for JavaScript and TypeScript strings, no semicolons, and ES5 trailing commas. Keep formatting changes scoped to the lines you edit.
+- Run `pnpm types:check` and `pnpm lint` for code changes. Use `pnpm build` when a change affects routing, production rendering, or MDX integration.
+
+## Course authoring
+
+- Lessons live in `content/docs/` and use MDX with `title` and `description` frontmatter. Chapter navigation and page order live in `meta.json` alongside the lessons.
+- When revising a lesson, fill gaps within its topic. Assume students are new to DevOps and may be using the tools for the first time. Define unfamiliar terms on first use and explain why each major action is needed.
+- Make instructions usable without prior setup knowledge. State prerequisites, where to run each command, which example values students should replace, and how to verify the result. Add examples or troubleshooting where they help students complete the lesson.
+- Write lesson prose in Russian and keep command syntax and interface labels as shown in the tool. Use Fumadocs `Callout` for warnings or notes and fenced code blocks with a language identifier for commands and examples.
+- In lesson prose and figure captions, use the ASCII hyphen `-` in place of en dashes and em dashes. Preserve literal text in commands, code, paths, and interface labels.
+- Use plain Markdown headings for lesson sections and procedures. Do not use the Fumadocs `Steps` or `Step` components. When a procedure needs numbered steps, use the exact heading format `## Шаг 1. Заголовок шага` and number the steps in order.
+- Store lesson images under `public/` in the relevant chapter directory. Always give images descriptive kebab-case filenames based on the corresponding lesson text. Rename generic or timestamped files and update their references in MDX. Do not open, preview, or analyze the image files.
+- In MDX, place the image first inside a `figure`, followed immediately by a centered `figcaption` in smaller type. Use the exact caption format `Рис. 1. Описание рисунка`. Number figures sequentially in page order and write each description from the text of the corresponding lesson block.

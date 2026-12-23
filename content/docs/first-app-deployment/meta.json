@@ -1,0 +1,13 @@
+{
+  "title": "Глава 1. Развёртывание своего первого приложения",
+  "pages": [
+    "index",
+    "virtualbox",
+    "install-ubuntu-server",
+    "setup-ssh",
+    "setup-postgresql",
+    "application-deployment",
+    "setup-nginx",
+    "task"
+  ]
+}
