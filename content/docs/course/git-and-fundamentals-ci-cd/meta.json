@@ -1,0 +1,12 @@
+{
+  "title": "Глава 2. Git и основы CI/CD",
+  "pages": [
+    "index",
+    "git-setup",
+    "remote-repository",
+    "branching-strategy",
+    "ci-cd-overview",
+    "first-pipeline",
+    "task"
+  ]
+}

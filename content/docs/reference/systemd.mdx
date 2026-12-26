@@ -1,0 +1,80 @@
+---
+title: systemd, systemctl и journalctl
+description: Управление системными службами Ubuntu, настройка автозапуска и поиск ошибок в журнале.
+---
+
+import { Terminal } from "@/components/terminal"
+
+**systemd** запускает программы в фоне и управляет ими после выхода из SSH. Для каждой службы есть описание в файле с расширением `.service`. Команды `systemctl` управляют службами, а `journalctl` читает журнал. Выполняйте их в терминале Ubuntu.
+
+## Как проверить состояние службы? [#status]
+
+<Terminal>
+
+```bash title="Терминал"
+systemctl status ssh.socket
+systemctl status ssh.service
+systemctl status postgresql
+```
+
+</Terminal>
+
+`status` показывает состояние, время запуска и последние сообщения. Если вывод открывается в просмотрщике, нажмите `q` для возврата в терминал. В строке `Active` ищите:
+
+- `active (running)` - процесс работает.
+- `active (exited)` - команда запуска успешно завершилась. Так может выглядеть общая служба PostgreSQL. Проверьте доступность базы через [pg_isready](./postgresql.mdx#ready).
+- `active (listening)` - сокет ждёт соединения. В Ubuntu 24.04 `ssh.socket` может запустить `ssh.service` при первом подключении. До этого служба может быть `inactive`.
+- `failed` - запуск или работа завершились ошибкой. Посмотрите журнал службы.
+
+Состояние `active` показывает, что systemd запустил службу. Для проверки сайта или API дополнительно отправьте [HTTP-запрос через curl](./curl.mdx#http).
+
+## Как читать файл службы? [#unit]
+
+В [уроке о развёртывании](../course/first-app-deployment/application-deployment.mdx) вы создаёте файлы в `/etc/systemd/system/`. В каждом файле три раздела:
+
+| Раздел      | Что задаёт                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[Unit]`    | `Description` описывает службу. `After` задаёт порядок запуска. `Requires` добавляет обязательную зависимость, например PostgreSQL для API. |
+| `[Service]` | `User` задаёт пользователя, `WorkingDirectory` - рабочий каталог, `ExecStart` - команду запуска.                                            |
+| `[Install]` | `WantedBy=multi-user.target` позволяет включить запуск службы при обычной загрузке системы.                                                 |
+
+В MiniMarket путь к `.env` вычисляется относительно рабочего каталога. Для API это `apps/api`, для сайта - `apps/web`. В `ExecStart` укажите полный путь к Node.js из `command -v node`. Параметр `Restart=on-failure` просит systemd повторить запуск после сбоя, а `RestartSec=3` задаёт задержку в три секунды.
+
+## Как включить автозапуск? [#start]
+
+После сохранения обоих файлов выполните:
+
+<Terminal output={`active
+active`}>
+
+```bash title="Терминал"
+sudo systemctl daemon-reload
+sudo systemctl enable --now minimarket-api minimarket-web
+systemctl is-active minimarket-api minimarket-web
+```
+
+</Terminal>
+
+1. `daemon-reload` перечитывает файлы служб. Повторяйте его после изменения файлов `.service`.
+2. `enable` включает автозапуск. Параметр `--now` дополнительно запускает службы сразу. Можно перечислить несколько имён через пробел и опустить окончание `.service`.
+3. `is-active` выводит краткое состояние каждой службы. Здесь ожидаются две строки `active`.
+
+После изменения команды запуска уже работающей службы выполните `sudo systemctl daemon-reload`, затем `sudo systemctl restart minimarket-api`. Для обновления конфигурации Nginx используется `sudo systemctl reload nginx`: работающий Nginx перечитает настройки.
+
+## Как найти причину ошибки? [#logs]
+
+<Terminal>
+
+```bash title="Терминал"
+sudo journalctl -u minimarket-api -n 50 --no-pager
+```
+
+</Terminal>
+
+`-u` выбирает службу, `-n 50` ограничивает вывод последними 50 записями, а `--no-pager` печатает их прямо в терминал. Замените `minimarket-api` на `minimarket-web` для просмотра журнала сайта. Если видите `No such file or directory`, проверьте `WorkingDirectory`, путь к Node.js и наличие файлов сборки.
+
+## Как выключить виртуальную машину? [#poweroff]
+
+Команда `sudo poweroff` завершает работу Ubuntu и выключает виртуальную машину. Сохраните изменения перед запуском. Если выполнить её через SSH, соединение прервётся. Дождитесь выключения машины в VirtualBox.
+
+[Руководство systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) · [Руководство journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)

@@ -1,0 +1,374 @@
+---
+title: Управление ветками Git
+description: Создайте ветки develop и feature/git-guide в своём репозитории, обновите README.md, добавьте новый файл и объедините ветки на GitHub.
+---
+
+import { Callout } from "fumadocs-ui/components/callout"
+import { GraphView } from "@/components/graph-view"
+import { Terminal } from "@/components/terminal"
+import { withBasePath } from "@/lib/site-path"
+
+В [предыдущем уроке](./remote-repository.mdx) вы создали `first-github-repository` и отправили два коммита в ветку `main`. Теперь у вас две задачи. Сначала нужно добавить в `README.md` короткую инструкцию по просмотру истории. Затем вы хотите подготовить отдельную памятку с командами Git и проверить её перед публикацией.
+
+## Зачем нужны ветки
+
+**Ветки позволяют работать над несколькими задачами в одном проекте и объединять изменения по мере готовности.** Сначала мы сохраним обновлённый `README.md` в `develop`. Затем создадим от неё ветку для памятки. Пока мы работаем над памяткой, коллега сможет взять из `develop` готовую инструкцию и начать свою задачу.
+
+Для этого достаточно одной папки проекта. После переключения на другую ветку Git показывает в ней файлы из последнего коммита этой ветки. Вы увидите, как файл памятки исчезает из папки и появляется снова, а обновлённый `README.md` остаётся на месте.
+
+[**Ветка**](../../reference/git.mdx#switch) - имя, которое указывает на конкретный коммит. При создании новой ветки обе ветки указывают на один коммит. Когда вы сохраняете изменения, только текущая ветка начинает указывать на новый коммит.
+
+## Как распределить работу между ветками
+
+| Ветка               | Назначение в нашем проекте                                                           |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `main`              | Стабильная версия проекта. Сейчас в ней два коммита из предыдущего урока.            |
+| `develop`           | Здесь собираем изменения, которые прошли проверку и готовятся к публикации в `main`. |
+| `feature/git-guide` | Ветка одной задачи. В ней создадим файл `git-guide.md` с памяткой по Git.            |
+
+В названиях вида `feature/*` звёздочка обозначает имя задачи. Например, для инструкции по установке можно выбрать `feature/install-guide`. Названия `develop` и `feature/*` - соглашение нашей команды. Git позволяет выбрать и другие имена.
+
+## Шаг 1. Проверьте, где вы работаете
+
+Откройте **на основном компьютере** ту же папку, где создавали `README.md` и `.gitignore`. Если терминал открыт отдельно, [перейдите в папку проекта](../../reference/terminal.mdx#directories):
+
+<Terminal>
+
+```bash title="Терминал"
+cd ~/Projects/first-github-repository
+```
+
+</Terminal>
+
+Знак `$` в начале строки обозначает приглашение терминала. Вводите только команду после него. Кнопка копирования в правом верхнем углу скопирует команды без знака `$` и примеров вывода.
+
+Если в прошлом уроке вы выбрали другой путь, подставьте его. Проверьте [адрес репозитория](../../reference/git.mdx#remote), [текущую ветку и состояние файлов](../../reference/git.mdx#status):
+
+<Terminal>
+
+```bash title="Терминал"
+git remote -v
+git branch
+git status
+```
+
+</Terminal>
+
+В адресе `origin` должны быть ваш логин GitHub и название вашего репозитория. В списке веток ожидаем `* main`. Звёздочка отмечает текущую ветку. В конце вывода `git status` найдите `nothing to commit, working tree clean`.
+
+<Callout type="warn" title="Если есть незавершённые изменения">
+  Проверьте, какие файлы перечислил Git. При переключении веток незаписанные
+  правки могут перейти вместе с вами. Завершите предыдущую задачу и убедитесь,
+  что рабочая папка чистая.
+</Callout>
+
+## Шаг 2. Обновите README.md в develop
+
+[Создайте ветку и переключитесь на неё](../../reference/git.mdx#switch). Последнее слово в команде указывает, с какой ветки начать:
+
+<Terminal output={`Switched to a new branch 'develop'
+* develop
+  main`}>
+
+```bash title="Терминал"
+git switch -c develop main
+git branch
+```
+
+</Terminal>
+
+Убедитесь, что звёздочка стоит рядом с `develop`. Пока `README.md` выглядит так же, как в `main`. Откройте его и после списка из двух пунктов добавьте пустую строку и новый раздел с [командой просмотра истории](../../reference/git.mdx#history):
+
+```markdown title="README.md"
+## Как посмотреть историю проекта
+
+Откройте терминал в папке проекта и выполните `git log --oneline`.
+Git покажет коммиты по одной строке, начиная с последнего.
+```
+
+Сохраните файл. [Подготовьте изменение](../../reference/git.mdx#staging) и проверьте его перед коммитом:
+
+<Terminal>
+
+```bash title="Терминал"
+git add README.md
+git diff --staged
+```
+
+</Terminal>
+
+В выводе найдите строки нового раздела со знаком `+`. Если видите `(END)`, нажмите `q`. [Создайте коммит](../../reference/git.mdx#commit) в `develop`:
+
+<Terminal>
+
+```bash title="Терминал"
+git commit -m "Добавить инструкцию по просмотру истории Git"
+git status
+```
+
+</Terminal>
+
+Теперь в `develop` три коммита, а в `main` по-прежнему два.
+
+[Отправьте develop на GitHub](../../reference/git.mdx#push), чтобы позже выбрать её как целевую ветку для проверки изменений:
+
+<Terminal>
+
+```bash title="Терминал"
+git push -u origin develop
+```
+
+</Terminal>
+
+Обновите страницу своего репозитория на GitHub. На вкладке **Code** откройте список веток. Теперь в нём две ветки - `main` и `develop`. Выберите `develop` и убедитесь, что в `README.md` появился новый раздел. В `main` осталась исходная версия.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-develop-branch.png")}
+    alt="Ветки main и develop в репозитории на GitHub"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 1. Ветка develop на GitHub после отправки из локального репозитория
+  </figcaption>
+</figure>
+
+## Шаг 3. Создайте ветку для памятки от develop
+
+Сейчас вы в `develop`. Создайте ветку `feature/git-guide` от её последнего коммита, чтобы в новой ветке уже был обновлённый `README.md`:
+
+<Terminal output={`Switched to a new branch 'feature/git-guide'
+  develop
+* feature/git-guide
+  main`}>
+
+```bash title="Терминал"
+git switch -c feature/git-guide develop
+git branch
+```
+
+</Terminal>
+
+Если Git сообщает, что ветка уже существует, перейдите на неё командой `git switch feature/git-guide`. То же правило действует для `develop`.
+
+Посмотрите [последний коммит](../../reference/git.mdx#history):
+
+<Terminal>
+
+```bash title="Терминал"
+git log --oneline --decorate -1
+```
+
+</Terminal>
+
+Рядом с коммитом «Добавить инструкцию по просмотру истории Git» вы увидите `HEAD -> feature/git-guide` и `develop`. Обе ветки пока указывают на этот коммит. Метка `HEAD` показывает, в какой ветке вы сейчас работаете.
+
+## Шаг 4. Добавьте новый файл и отправьте ветку на GitHub
+
+В редакторе создайте файл `git-guide.md` рядом с `README.md`. Запишите в него памятку:
+
+```markdown title="git-guide.md"
+# Как проверить состояние проекта
+
+- `git branch` - показать список веток и текущую ветку.
+- `git status` - проверить, какие файлы изменились.
+- `git log --oneline` - посмотреть историю коммитов.
+```
+
+Сохраните файл и выполните `git status`. Git покажет `git-guide.md` в разделе `Untracked files`. Это новый файл, который ещё не попадал в историю проекта.
+
+Добавьте его в коммит и отправьте ветку на GitHub:
+
+<Terminal>
+
+```bash title="Терминал"
+git add git-guide.md
+git commit -m "Добавить памятку по командам Git"
+git push -u origin feature/git-guide
+git status
+```
+
+</Terminal>
+
+На вкладке **Code** выберите `feature/git-guide`. Откройте `git-guide.md` и проверьте текст памятки. В этой ветке уже четыре коммита.
+
+## Шаг 5. Проверьте, чем отличаются ветки
+
+[Сравните историю ветки задачи с develop](../../reference/git.mdx#history):
+
+<Terminal output={`b2c3d4e Добавить памятку по командам Git`}>
+
+```bash title="Терминал"
+git log --oneline develop..HEAD
+```
+
+</Terminal>
+
+В списке будет только коммит «Добавить памятку по командам Git». Вместо `b2c3d4e` вы увидите свой идентификатор коммита. Изменение `README.md` уже есть в обеих ветках.
+
+Переключитесь на `develop` и обновите список файлов в редакторе:
+
+<Terminal>
+
+```bash title="Терминал"
+git switch develop
+```
+
+</Terminal>
+
+Файл `git-guide.md` исчез из папки, а новый раздел `README.md` остался. Вернитесь в ветку задачи:
+
+<Terminal>
+
+```bash title="Терминал"
+git switch feature/git-guide
+```
+
+</Terminal>
+
+Памятка снова появилась. Теперь её можно передать на проверку.
+
+## Шаг 6. Объедините ветки на GitHub
+
+**Слияние** - это перенос изменений из одной ветки в другую с сохранением работы, уже выполненной в целевой ветке. В нашем случае нужно добавить памятку из `feature/git-guide` в `develop`.
+
+Ветку можно [объединить в терминале через `git merge`](../../reference/git.mdx#merge). В этом упражнении сделаем это на GitHub через [Pull Request](../../reference/github-actions.mdx#pull-request) - запрос на проверку и слияние изменений. Так коллеги смогут увидеть, что изменилось, и оставить комментарии перед слиянием.
+
+В своём репозитории на GitHub откройте **Pull requests** и нажмите **New pull request**. Выберите две ветки:
+
+- **base** - `develop`. Сюда попадёт памятка.
+- **compare** - `feature/git-guide`. Здесь вы создали памятку.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-pull-request-branches.png")}
+    alt="Выбор develop в поле base и feature/git-guide в поле compare"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 2. Выбор веток для переноса памятки из feature/git-guide в develop
+  </figcaption>
+</figure>
+
+Проверьте список изменений под полями выбора веток. В нём должен быть только `git-guide.md`. Если видите изменения в `README.md`, проверьте, что в поле **base** выбрана `develop`. Нажмите **Create pull request**.
+
+На странице **Open a pull request** укажите заголовок «Добавить памятку по командам Git». В описании напишите, какие команды вошли в памятку. Нажмите **Create pull request**, чтобы отправить запрос на проверку.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-open-pull-request.png")}
+    alt="Форма Open a pull request с кнопкой Create pull request"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 3. Создание Pull Request с памяткой по командам Git
+  </figcaption>
+</figure>
+
+Откройте вкладку **Files changed** и прочитайте текст памятки. Если всё верно, вернитесь на вкладку **Conversation**. В меню рядом с кнопкой слияния выберите [**Create a merge commit**](../../reference/github-actions.mdx#merge). GitHub создаст отдельный коммит, в котором соединятся истории двух веток. Вы увидите его на графе в следующем шаге.
+
+Нажмите **Merge pull request**, затем **Confirm merge**. Дождитесь статуса **Merged**.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-merge-pull-request.png")}
+    alt="Слияние Pull Request на GitHub"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 4. Слияние ветки feature/git-guide с develop на GitHub
+  </figcaption>
+</figure>
+
+Вернитесь на вкладку **Code** своего репозитория на GitHub. В списке веток над файлами выберите `develop`. Откройте `git-guide.md` и проверьте, что в `README.md` сохранился раздел «Как посмотреть историю проекта». Теперь обе правки доступны в `develop` на GitHub.
+
+## Шаг 7. Обновите локальную develop
+
+Слияние произошло на GitHub. Чтобы получить результат на компьютере, переключитесь на `develop` и [загрузите изменения](../../reference/git.mdx#pull):
+
+<Terminal>
+
+```bash title="Терминал"
+git switch develop
+git pull --ff-only origin develop
+git log --oneline --graph --decorate -5
+```
+
+</Terminal>
+
+Параметр `--ff-only` разрешает обновление, если Git может просто передвинуть локальную ветку вперёд по истории. В нашем упражнении на компьютере с момента отправки `develop` новых коммитов в ней не было.
+
+Проверьте, что в папке проекта появился `git-guide.md`, а в `README.md` сохранился раздел о просмотре истории.
+
+## Как выглядит история репозитория после слияния
+
+Сравните [граф коммитов](../../reference/git.mdx#history) в терминале с графом ниже. Читайте его снизу вверх, от первого коммита к последнему. Названия веток стоят рядом с их последними коммитами. Выберите коммит, чтобы увидеть его описание под графом.
+
+<GraphView
+  graph={{
+    nodes: [
+      {
+        id: "initial",
+        text: "Начало проекта",
+        description: "Создать первый учебный проект",
+        lane: "neutral",
+        icon: "commit",
+      },
+      {
+        id: "ssh",
+        text: "Публикация по SSH",
+        description: "Добавить описание публикации по SSH",
+        lane: "neutral",
+        label: "main",
+        icon: "commit",
+      },
+      {
+        id: "readme",
+        text: "Обновление README.md",
+        description: "Добавить инструкцию по просмотру истории Git",
+        lane: "primary",
+        icon: "commit",
+      },
+      {
+        id: "guide",
+        text: "Памятка по Git",
+        description: "Добавить памятку по командам Git",
+        lane: "secondary",
+        label: "feature/git-guide",
+        icon: "commit",
+      },
+      {
+        id: "merge",
+        text: "Слияние веток",
+        description: "Слияние feature/git-guide с develop через Pull Request",
+        lane: "primary",
+        label: "develop",
+        icon: "merge",
+      },
+    ],
+    links: [
+      { source: "initial", target: "ssh" },
+      { source: "ssh", target: "readme" },
+      { source: "readme", target: "guide" },
+      { source: "readme", target: "merge" },
+      { source: "guide", target: "merge" },
+    ],
+  }}
+/>
+
+Проследите путь каждой ветки:
+
+- `main` остановилась на втором коммите. С него вы начали работу в `develop`.
+- В `develop` вы обновили `README.md`. От этого коммита вправо уходит линия ветки `feature/git-guide`, где вы добавили памятку.
+- Вверху линии сходятся в коммите слияния. У него два родительских коммита - последняя версия `develop` до слияния и коммит с памяткой.
+
+Метки `HEAD -> develop` и `origin/develop` стоят у одного коммита. Это значит, что вы сейчас в `develop` и получили последнюю версию с GitHub. Если GitHub автоматически удалил ветку задачи, метка `origin/feature/git-guide` может отсутствовать. Сам коммит с памяткой остаётся в истории `develop`.
+
+<Callout type="info" title="Куда попадут изменения дальше">
+  Слияние обновило только `develop`. Чтобы опубликовать обе правки в `main`,
+  команда позже откроет отдельный Pull Request из `develop` в `main`.
+</Callout>
+
+После проверки можно [удалить локальную ветку задачи](../../reference/git.mdx#cleanup). На этом работа с `first-github-repository` завершена.
+
+В [следующем уроке](./ci-cd-overview.mdx) разберём, какие проверки можно запускать автоматически до слияния и как доставить проверенные изменения пользователям.

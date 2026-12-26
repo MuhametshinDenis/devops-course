@@ -1,0 +1,321 @@
+---
+title: Первый пайплайн для API MiniMarket
+description: Создайте репозиторий из шаблона, настройте GitHub Actions и проверьте тесты, код и форматирование при отправке изменений в develop.
+---
+
+import { Callout } from "fumadocs-ui/components/callout"
+import { Terminal } from "@/components/terminal"
+import { withBasePath } from "@/lib/site-path"
+
+В [предыдущем уроке](./ci-cd-overview.mdx) вы узнали, зачем команде CI/CD. Теперь настроим первый пайплайн в [GitHub Actions](../../reference/github-actions.mdx#workflow) на примере репозитория с API MiniMarket.
+
+В этой работе **API** - серверная часть магазина, которая принимает запросы от сайта. В репозитории уже есть тесты и команды для проверки кода. В GitHub Actions такой пайплайн называют **workflow**. В одном [YAML-файле](../../reference/github-actions.mdx#yaml) вы укажете, когда запускать проверки и в каком порядке выполнять команды.
+
+<Callout type="info" title="Что понадобится">
+  Работайте на основном компьютере, где вы [настроили Git и SSH для
+  GitHub](./git-setup.mdx). Войдите в свою учётную запись GitHub. Все проверки
+  выполнит GitHub на своей виртуальной машине. Для этого урока достаточно
+  браузера, терминала и редактора кода.
+</Callout>
+
+## Шаг 1. Создайте свой репозиторий из шаблона
+
+Откройте [шаблон API MiniMarket](https://github.com/MuhametshinDenis/devops-course-project-01-api-without-ci-cd). У него уже есть исходный код, тесты и команды для проверки. Вам нужна собственная копия на GitHub, чтобы отправлять в неё коммиты и запускать проверки.
+
+Есть три способа начать работу с чужим проектом:
+
+- [**Clone**](../../reference/git.mdx#clone) скачивает репозиторий на компьютер. Если клонировать исходный проект, Git будет пытаться отправлять изменения в репозиторий автора.
+- [**Fork**](../../reference/github-actions.mdx#template) создаёт копию на GitHub с историей исходного проекта и связью с ним. Это удобно, когда вы хотите предложить автору изменения через Pull Request.
+- [**Use this template**](../../reference/github-actions.mdx#template) создаёт независимый репозиторий с готовыми файлами и новым первым коммитом. Для лабораторной используем этот способ.
+
+Нажмите **Use this template** и выберите **Create a new repository**.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-use-api-template.png")}
+    alt="Пункт Create a new repository в меню Use this template"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 1. Создание репозитория из шаблона API MiniMarket
+  </figcaption>
+</figure>
+
+На странице **Create a new repository** заполните форму.
+
+| Поле                      | Что выбрать                                                                                                                                      |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Include all branches**  | Оставьте **Off**. GitHub скопирует файлы из основной ветки. Ветку `develop` вы создадите сами.                                                   |
+| **Owner**                 | Выберите свой аккаунт GitHub.                                                                                                                    |
+| **Repository name**       | Укажите `minimarket-api`. Если имя занято, выберите другое и используйте его в командах ниже.                                                    |
+| **Description**           | По желанию добавьте описание «API MiniMarket с автоматическими проверками».                                                                      |
+| **Choose visibility**     | Выберите **Public**, если хотите открыть код всем. С **Private** доступ получат только приглашённые пользователи.                                |
+| **Choose hash algorithm** | Оставьте значение по умолчанию. [Алгоритм](../../reference/git.mdx#hash) определяет, как Git вычисляет идентификаторы объектов, включая коммиты. |
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-api-repository-settings.png")}
+    alt="Поля владельца, имени и видимости нового репозитория"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 2. Настройки учебного репозитория API на GitHub
+  </figcaption>
+</figure>
+
+Нажмите **Create repository**. На вкладке **Code** проверьте, что перед названием репозитория стоит ваш логин, выбрана ветка `main`, а в списке файлов есть `package.json` и `pnpm-lock.yaml`.
+
+## Шаг 2. Клонируйте свой репозиторий
+
+В своём репозитории нажмите **Code**, выберите **SSH** и скопируйте адрес. Откройте терминал на компьютере. В Windows используйте Git Bash. [Перейдите в папку](../../reference/terminal.mdx#directories) `Projects`, которую создали в [уроке о первом коммите](./remote-repository.mdx), и [клонируйте репозиторий](../../reference/git.mdx#clone).
+
+Замените адрес в примере на скопированный. Вместо `YOUR_LOGIN` должен стоять ваш логин GitHub. Если выбрали другое имя проекта, укажите его и в команде перехода в папку.
+
+<Terminal>
+
+```bash title="Терминал"
+cd ~/Projects
+git clone git@github.com:YOUR_LOGIN/minimarket-api.git
+cd minimarket-api
+git remote -v
+git status
+```
+
+</Terminal>
+
+[Проверьте адрес `origin`](../../reference/git.mdx#remote) для чтения и отправки изменений. Обе строки должны вести в ваш репозиторий. [Состояние Git](../../reference/git.mdx#status) покажет `On branch main` и `nothing to commit, working tree clean`.
+
+Откройте папку `minimarket-api` в [редакторе кода](../../reference/editors.mdx). В корне проекта, рядом с `package.json`, создайте папку `.github`, внутри неё - `workflows`, а в ней - файл `ci.yml`. Сохраните точку в начале имени `.github`. Если папка уже есть, используйте её.
+
+## Шаг 3. Опишите пайплайн по частям
+
+Откройте `.github/workflows/ci.yml`. В этом файле мы используем [YAML](../../reference/github-actions.mdx#yaml) - язык для описания настроек. Каждый уровень вложенности обозначайте двумя пробелами. Текст после `#` - комментарий для читателя. GitHub его игнорирует.
+
+Добавляйте блоки по порядку, один под другим. В каждом примере сохранены отступы для вставки в файл. В следующем шаге приведён полный вариант для сверки.
+
+### 1. Задайте название и событие запуска
+
+Сначала определите, как найти пайплайн на вкладке **Actions** и когда он должен запускаться. Назовём его `API CI` и выберем событие `push` - отправку изменений на GitHub. Чтобы запускать проверки только для ветки `develop`, добавим фильтр `branches` внутри `push`.
+
+```yaml
+name: API CI # Название пайплайна на вкладке Actions
+
+on:
+  push: # Запуск при отправке изменений на GitHub
+    branches: [develop] # Выбор ветки для проверки
+```
+
+Первый запуск произойдёт, когда вы отправите новую ветку `develop` на GitHub. Если отправить коммит только в `main`, этот пайплайн не запустится.
+
+### 2. Разрешите чтение репозитория
+
+Чтобы скачать исходный код, пайплайну нужен доступ на чтение содержимого репозитория. В разделе `permissions` укажем, какие права получит временный токен GitHub Actions. Для наших проверок достаточно `contents: read`. Добавьте `permissions` на одном уровне с `name` и `on`.
+
+```yaml
+permissions:
+  contents: read # Разрешаем читать содержимое репозитория
+```
+
+### 3. Опишите job и выберите runner
+
+**Job** - группа шагов, которые GitHub Actions выполняет на одной машине. В разделе `jobs` создадим один job с идентификатором `checks` для всех проверок.
+
+Для выполнения job нужен **runner** - машина, на которой запускаются команды. В поле `runs-on` выберем виртуальную машину GitHub с Ubuntu.
+
+```yaml
+jobs:
+  checks: # Идентификатор job
+    runs-on: ubuntu-latest # Образ Ubuntu для runner
+    steps: # Список шагов внутри job
+```
+
+**Step** - отдельный шаг внутри job. Он запускает команду или готовое действие. Добавляйте следующие блоки в список `steps`. Каждый шаг начинается с дефиса после шести пробелов. Шаги выполняются по порядку, поэтому каждый из них может использовать файлы, созданные предыдущими шагами.
+
+### 4. Получите код проекта
+
+Когда запускается job, на виртуальной машине ещё нет файлов проекта. Чтобы скачать их, подключим **action** - готовое действие, которое можно использовать в разных пайплайнах. В поле `uses` укажем имя `actions/checkout` и версию `@v7`.
+
+{/* prettier-ignore */}
+```yaml
+      - uses: actions/checkout@v7 # Получаем код проверяемого коммита
+```
+
+### 5. Установите pnpm и выберите версию Node.js
+
+Для запуска API нужен [Node.js](../../reference/node-pnpm.mdx#install), а для установки библиотек и выполнения команд проекта - pnpm. Укажем версии обоих инструментов в разделе `with` каждого action.
+
+Сначала установим pnpm, чтобы `actions/setup-node` мог использовать его кеш. Кеш хранит скачанные пакеты между запусками и помогает ускорить повторную установку.
+
+{/* prettier-ignore */}
+```yaml
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.23.0 # Версия pnpm для проекта
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # Используем Node.js версии 24
+          cache: pnpm # Сохраняем скачанные пакеты для следующих запусков
+```
+
+### 6. Установите зависимости и подготовьте клиент Prisma
+
+Теперь можно выполнять команды из корня проекта. Для каждого шага укажите название в `name` и команду в `run`. По названию вы найдёте шаг в журнале GitHub Actions.
+
+Сначала [установите зависимости](../../reference/node-pnpm.mdx#dependencies) - библиотеки, которые нужны API. Параметр `--frozen-lockfile` запрещает менять `pnpm-lock.yaml` при установке. Если версии в этом файле не соответствуют `package.json`, GitHub остановит проверку.
+
+Затем [создайте клиент Prisma](../../reference/node-pnpm.mdx#prisma). Это код для работы с базой данных. Модули API используют его при загрузке, поэтому клиент нужно подготовить до запуска тестов.
+
+{/* prettier-ignore */}
+```yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile # Устанавливаем пакеты по pnpm-lock.yaml
+
+      - name: Generate Prisma client
+        run: pnpm db:generate # Создаём клиент по схеме Prisma
+```
+
+### 7. Запустите тесты и проверки кода
+
+Откройте `package.json` и найдите раздел `scripts`. В нём уже описаны [три команды проверки API](../../reference/node-pnpm.mdx#api-checks). Добавьте их в пайплайн в таком порядке:
+
+1. `pnpm test` запускает модульные тесты через Vitest. Они проверяют работу отдельных частей программы. Для этих тестов достаточно подготовленного клиента Prisma. Запускать PostgreSQL и создавать `.env` не требуется.
+2. `pnpm lint` запускает Oxlint. Он ищет потенциальные ошибки в коде, например неиспользуемые переменные.
+3. `pnpm format:check` запускает Prettier. Он проверяет оформление кода и показывает файлы, в которых нарушены правила форматирования.
+
+{/* prettier-ignore */}
+```yaml
+      - name: Run unit tests
+        run: pnpm test # Запускаем модульные тесты
+
+      - name: Lint
+        run: pnpm lint # Ищем ошибки в коде
+
+      - name: Check formatting
+        run: pnpm format:check # Проверяем форматирование файлов
+```
+
+Если тесты завершатся с ошибкой, GitHub пропустит два следующих шага. В журнале вы увидите, на какой проверке остановился job.
+
+## Шаг 4. Сохраните полный файл ci.yml
+
+Сверьте свой файл с полным вариантом ниже или скопируйте блок целиком в `.github/workflows/ci.yml`. Комментарии из примеров можно оставить. Сохраните файл. Проверьте, что все восемь шагов находятся внутри `steps` и начинаются на одном уровне.
+
+```yaml title=".github/workflows/ci.yml"
+name: API CI
+
+on:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+```
+
+## Шаг 5. Создайте develop и отправьте пайплайн на GitHub
+
+Вернитесь в терминал в папке `minimarket-api`. Вы пока в `main`, а файл ещё не входит в историю Git. [Создайте ветку `develop`](../../reference/git.mdx#switch) от текущего коммита и [подготовьте файл к коммиту](../../reference/git.mdx#staging).
+
+<Terminal>
+
+```bash title="Терминал"
+git switch -c develop
+git add .github/workflows/ci.yml
+git status
+```
+
+</Terminal>
+
+Проверьте, что Git показывает `On branch develop`, а в разделе `Changes to be committed` указан только `new file: .github/workflows/ci.yml`.
+
+[Сохраните коммит](../../reference/git.mdx#commit) и [отправьте ветку на GitHub](../../reference/git.mdx#push).
+
+<Terminal>
+
+```bash title="Терминал"
+git commit -m "Настроить проверки API в GitHub Actions"
+git push -u origin develop
+```
+
+</Terminal>
+
+Параметр `-u` связывает локальную ветку с `origin/develop`. При следующей отправке из этой ветки достаточно выполнить `git push`. На GitHub откройте **Code**, выберите `develop` и убедитесь, что файл `.github/workflows/ci.yml` появился.
+
+## Шаг 6. Проверьте первый запуск
+
+В своём репозитории откройте вкладку **Actions**. На странице **All workflows** найдите запуск `API CI` для ветки `develop`. В заголовке запуска ищите сообщение своего коммита «Настроить проверки API в GitHub Actions».
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-actions-all-workflows.png")}
+    alt="Список запусков на странице All workflows в GitHub Actions"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 3. Список запусков пайплайнов на вкладке Actions
+  </figcaption>
+</figure>
+
+Нажмите на заголовок запуска, затем выберите job **checks**. На примере ниже указан другой коммит. Номер после `#` обозначает порядковый номер запуска этого пайплайна в репозитории.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-api-ci-run.png")}
+    alt="Страница запуска API CI с результатом job checks"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 4. Результат выполнения job checks в пайплайне API CI
+  </figcaption>
+</figure>
+
+Дождитесь зелёной отметки у **checks** и откройте [журнал job](../../reference/github-actions.mdx#workflow). Разверните **Run unit tests** и найдите число пройденных тестов рядом с `passed`. Затем проверьте **Lint** и **Check formatting**. В последнем шаге ожидайте сообщение `All matched files use Prettier code style!`.
+
+Если запуск не появился или завершился ошибкой, начните с этих проверок.
+
+| Что видите                        | Что проверить                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| В **Actions** нет запуска         | Убедитесь, что открыли свой репозиторий. Проверьте путь к файлу в `develop`, отступы в YAML и доступность Actions в **Settings → Actions → General**.   |
+| Ошибка в **Install dependencies** | Проверьте, что в корне есть `pnpm-lock.yaml` и он соответствует `package.json`.                                                                         |
+| Ошибка в **Run unit tests**       | Найдите в журнале имя теста, ожидаемый и фактический результат. Если тест упал, шаги **Lint** и **Check formatting** будут пропущены.                   |
+| В **Lint** есть предупреждения    | Посмотрите итоговый статус job. Предупреждения могут сопровождать успешный запуск. Ошибки, из-за которых команда завершилась неуспешно, надо исправить. |
+
+После исправления сохраните изменения в новом коммите и отправьте его в `develop`. На вкладке **Actions** откройте новый запуск и сравните результат с предыдущим.
+
+## Пример готового проекта
+
+Сравните свою работу с [готовым репозиторием API MiniMarket с CI/CD](https://github.com/MuhametshinDenis/devops-course-project-01-api-with-ci-cd). На вкладке **Code** выберите ветку `develop` и откройте [файл `.github/workflows/ci.yml`](https://github.com/MuhametshinDenis/devops-course-project-01-api-with-ci-cd/blob/develop/.github/workflows/ci.yml).
+
+У вас должен быть такой же фильтр по ветке `develop` и тот же порядок проверок. Главный результат лабораторной - успешный запуск **API CI** для вашего коммита на вкладке **Actions**.
+
+В [итоговом задании](./task.mdx) вы самостоятельно подберёте команды для второго проекта и напишете для него свой пайплайн.

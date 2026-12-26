@@ -1,0 +1,130 @@
+---
+title: Node.js, npm и pnpm
+description: Установка Node.js, проверка версий, установка зависимостей, миграции Prisma и сборка MiniMarket.
+---
+
+import { Terminal } from "@/components/terminal"
+
+**Node.js** запускает JavaScript на сервере. **npm** поставляется с Node.js. В первой лабораторной через npm устанавливается **pnpm**, который загружает библиотеки проекта и запускает команды из `package.json`.
+
+## Как установить нужные версии? [#install]
+
+В терминале Ubuntu с установленным [curl](./curl.mdx) загрузите скрипт NodeSource:
+
+<Terminal>
+
+```bash title="Терминал"
+curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/nodesource-setup-24.sh
+```
+
+</Terminal>
+
+Если загрузка прошла успешно, выполните:
+
+<Terminal>
+
+```bash title="Терминал"
+sudo bash /tmp/nodesource-setup-24.sh
+sudo apt install nodejs
+sudo npm install --global pnpm@12.23.0
+```
+
+</Terminal>
+
+`curl` сохраняет файл в каталоге временных файлов `/tmp`. `sudo bash` запускает скачанный сценарий с правами администратора. Он добавляет источник пакетов для Node.js 24. Следующая команда устанавливает пакет `nodejs` через APT.
+
+В команде npm параметр `--global` делает pnpm доступным из разных каталогов. Часть `@12.23.0` задаёт точную версию, которую использует учебный проект.
+
+<Terminal output={`v24.12.0
+11.6.2
+12.23.0
+/usr/bin/node`}>
+
+```bash title="Терминал"
+node --version
+npm --version
+pnpm --version
+command -v node
+```
+
+</Terminal>
+
+Параметр `--version` выводит версию программы. Проверьте начало `v24.` у Node.js и значение `12.23.0` у pnpm. `command -v node` показывает, какой исполняемый файл находит оболочка. Этот путь понадобится в `ExecStart` службы systemd.
+
+## Как установить зависимости? [#dependencies]
+
+Из корня MiniMarket выполните:
+
+<Terminal>
+
+```bash title="Терминал"
+pnpm -C apps/api install --frozen-lockfile
+pnpm -C apps/web install --frozen-lockfile
+```
+
+</Terminal>
+
+`-C` задаёт рабочий каталог. Например, первая команда эквивалентна переходу в `apps/api` и запуску там `pnpm install --frozen-lockfile`. У каждой части проекта свой `package.json` и свой `pnpm-lock.yaml` с зафиксированными версиями.
+
+`install` скачивает зависимости и создаёт каталог `node_modules`. Параметр `--frozen-lockfile` запрещает менять файл версий. При ошибке проверьте каталог, версию pnpm и совпадение файлов с исходным репозиторием.
+
+## Что делают команды Prisma? [#prisma]
+
+Перед запуском проверьте [подключение к PostgreSQL](./postgresql.mdx#connection) и заполните `.env` в корне проекта. Обе команды ниже описаны в `apps/api/package.json`:
+
+<Terminal>
+
+```bash title="Терминал"
+pnpm -C apps/api db:generate
+pnpm -C apps/api db:migrate
+```
+
+</Terminal>
+
+- `db:generate` вызывает `prisma generate`. Prisma читает описание моделей из `prisma/schema.prisma` и создаёт клиент, через который код API работает с данными.
+- `db:migrate` вызывает `prisma migrate deploy`. Миграция - изменение структуры базы, сохранённое в проекте. Команда применяет ещё не выполненные миграции из `prisma/migrations`. При первом запуске появятся таблицы пользователей, сеансов и товаров.
+
+Сообщение об отсутствии новых миграций при повторном запуске означает, что все доступные изменения уже применены. При ошибке подключения проверьте `DATABASE_URL` и значения, из которых он собирается.
+
+## Как проверить API MiniMarket локально? [#api-checks]
+
+В [отдельном репозитории API](../course/git-and-fundamentals-ci-cd/first-pipeline.mdx) файл `package.json` лежит в корне. Если хотите повторить проверки GitHub Actions на компьютере, установите Node.js 24 и pnpm 12.23.0. Откройте терминал в папке `minimarket-api` и выполните команды по очереди. При ошибке остановитесь и прочитайте вывод.
+
+<Terminal>
+
+```bash title="Терминал"
+pnpm install --frozen-lockfile
+pnpm db:generate
+pnpm test
+pnpm lint
+pnpm format:check
+```
+
+</Terminal>
+
+Первые две команды [устанавливают зависимости](#dependencies) и [создают клиент Prisma](#prisma). Для этой проверки достаточно схемы из `prisma/schema.prisma`. Подключение к PostgreSQL и применение миграций не нужны.
+
+Остальные команды запускают сценарии из раздела `scripts` в `package.json`.
+
+- `pnpm test` вызывает `vitest run`. Vitest выполняет модульные тесты один раз и завершает работу. Если тест завершился с ошибкой, найдите в выводе имя файла, входные данные и различия между ожидаемым и фактическим результатом. При успехе строки `Test Files` и `Tests` показывают число пройденных проверок.
+- `pnpm lint` вызывает `oxlint src/ test/`. Oxlint анализирует код в папках `src/` и `test/` и указывает файл, строку и нарушенное правило. Например, предупреждение о неиспользуемом поле стоит изучить, даже если итог показывает `0 errors`.
+- `pnpm format:check` запускает Prettier с параметром `--check` для файлов TypeScript в `src/` и `test/`, включая вложенные каталоги. Prettier только проверяет оформление. Если он указал файл, отформатируйте его в редакторе и повторите проверку. При успехе появится `All matched files use Prettier code style!`.
+
+[Vitest](https://vitest.dev/guide/) · [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) · [Prettier](https://prettier.io/docs/cli#--check)
+
+## Как собрать приложение? [#build]
+
+**Фреймворк** - набор готовых средств для разработки приложения. **NestJS** - фреймворк для серверной части API. **Next.js** - фреймворк для сайта, который видит покупатель. Оба используют Node.js. Сборка готовит файлы, которые будут запускать службы systemd. Выполните команды из корня MiniMarket после установки зависимостей и генерации клиента Prisma.
+
+<Terminal>
+
+```bash title="Терминал"
+pnpm -C apps/api build
+pnpm -C apps/web build
+```
+
+</Terminal>
+
+`build` запускает сценарий из `package.json` выбранной части. NestJS собирает API в `apps/api/dist`, а Next.js готовит сайт в `apps/web/.next`. После успешной сборки эти файлы используются при [запуске служб](./systemd.mdx#start).
+
+[Скрипт NodeSource для Node.js 24](https://github.com/nodesource/distributions/blob/master/scripts/deb/setup_24.x) · [pnpm install](https://pnpm.io/cli/install) · [Миграции Prisma](https://www.prisma.io/docs/orm/prisma-migrate/workflows/development-and-production)

@@ -40,11 +40,13 @@ jobs:
       - name: Check static output
         run: |
           test -s out/index.html
-          test -s out/docs/index.html
-          test -s out/docs/first-app-deployment/index.html
+          test -s out/course/index.html
+          test -s out/course/first-app-deployment/index.html
+          test -s out/reference/index.html
           test -s out/api/search
           test -s out/llms.txt
-          test -s out/llms.mdx/docs.md
+          test -s out/llms.mdx/course.md
+          test -s out/llms.mdx/reference.md
       - uses: actions/upload-pages-artifact@v4
         with:
           path: out

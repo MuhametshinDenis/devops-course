@@ -1,0 +1,188 @@
+---
+title: Установка Git и настройка SSH для GitHub
+description: Установите Git на Windows, Linux или macOS, добавьте открытый SSH-ключ в GitHub и проверьте подключение.
+---
+
+import { Terminal } from "@/components/terminal"
+import { Callout } from "fumadocs-ui/components/callout"
+import { Tab, Tabs } from "fumadocs-ui/components/tabs"
+import { withBasePath } from "@/lib/site-path"
+
+В первой лабораторной вы подключались по [SSH](../../reference/ssh.mdx#connect) к виртуальной машине. Теперь настроим подключение к [GitHub](../../reference/github-actions.mdx#github), чтобы отправлять туда изменения проекта. [Git](../../reference/git.mdx#version) сохранит историю изменений на вашем компьютере, а GitHub проверит вашу учётную запись по SSH-ключу.
+
+Выполняйте все команды **на основном компьютере**, где будете редактировать код. Откройте новое окно терминала, если сейчас у вас открыт сеанс SSH на сервере.
+
+## Шаг 1. Установите Git
+
+Выберите свою операционную систему. Если Git уже установлен, сразу перейдите к [проверке версии](../../reference/git.mdx#version).
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/git-installation.png")}
+    alt="Страница установки Git"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 1. Выбор способа установки Git
+  </figcaption>
+</figure>
+
+<Tabs items={["Windows", "Linux", "macOS"]}>
+  <Tab value="Windows">
+
+    [Установите Git](../../reference/git.mdx#install). Скачайте [Git for Windows](https://git-scm.com/install/windows) и запустите установщик. Оставьте настройки по умолчанию. После установки откройте **Git Bash** из меню «Пуск». В этом терминале уже доступны Git и утилиты SSH.
+
+  </Tab>
+  <Tab value="Linux">
+
+    Откройте терминал. В Ubuntu или Debian установите Git и клиент SSH через [APT](../../reference/apt.mdx#install).
+
+    <Terminal>
+
+    ```bash title="Терминал"
+    sudo apt update
+    sudo apt install git openssh-client
+    ```
+
+    </Terminal>
+
+    Для других дистрибутивов выберите команду на [странице установки Git для Linux](https://git-scm.com/install/linux).
+
+  </Tab>
+  <Tab value="macOS">
+    Откройте **Terminal** и [установите инструменты командной строки Apple](../../reference/git.mdx#macos), в состав которых входит Git.
+
+    <Terminal>
+
+    ```bash title="Терминал"
+    xcode-select --install
+    ```
+
+    </Terminal>
+
+    Подтвердите установку в открывшемся окне. Если инструменты уже установлены, сразу проверьте версию Git.
+
+  </Tab>
+</Tabs>
+
+Проверьте установку в выбранном терминале:
+
+<Terminal output={`git version 2.43.0`}>
+
+```bash title="Терминал"
+git --version
+```
+
+</Terminal>
+
+В ответ появится строка, которая начинается с `git version`. Номер версии может отличаться.
+
+## Шаг 2. Создайте SSH-ключ
+
+[SSH-ключи](../../reference/ssh.mdx#github-key) работают в паре. Закрытый ключ остаётся на вашем компьютере. Открытый ключ вы добавите в GitHub, чтобы сервис мог подтвердить вашу личность при подключении.
+
+В Windows используйте **Git Bash**, в Linux и macOS - терминал из предыдущего шага. Команда для всех трёх систем одинаковая. Замените `student@example.com` на адрес вашей электронной почты.
+
+<Terminal>
+
+```bash title="Терминал"
+ssh-keygen -t ed25519 -C "student@example.com"
+```
+
+</Terminal>
+
+1. Когда программа предложит путь для сохранения, нажмите Enter. По умолчанию ключи сохраняются в папке `.ssh` вашего домашнего каталога.
+2. Если появится вопрос `Overwrite (y/n)?`, введите `n`. Так вы сохраните существующий ключ. Если это ваш личный ключ и у вас есть его открытая часть, используйте её на следующем шаге.
+3. При создании нового ключа задайте парольную фразу и повторите её. Символы при вводе скрыты. Эта фраза защищает закрытый ключ и может понадобиться при подключении.
+
+После генерации программа покажет пути к двум файлам. Файл `id_ed25519.pub` содержит открытый ключ, а `id_ed25519` - закрытый.
+
+<Callout type="warn" title="Копируйте только открытый ключ">
+  Для GitHub нужен файл с расширением `.pub`. Никому не передавайте закрытый
+  ключ `id_ed25519` и не добавляйте его в репозиторий.
+</Callout>
+
+## Шаг 3. Добавьте открытый ключ в GitHub
+
+Войдите на [GitHub](https://github.com/) или зарегистрируйтесь. Нажмите на аватар в правом верхнем углу и откройте **Settings → SSH and GPG keys → New SSH key**.
+
+<figure>
+  <img
+    src={withBasePath("/chapter-2/github-new-ssh-key.png")}
+    alt="Добавление SSH-ключа в настройках GitHub"
+    className="m-0"
+  />
+  <figcaption className="text-center text-sm text-fd-muted-foreground">
+    Рис. 2. Добавление открытого SSH-ключа в GitHub
+  </figcaption>
+</figure>
+
+Скопируйте [открытый ключ](../../reference/ssh.mdx#public-key). Если вы выбрали другое имя файла, подставьте его вместо `id_ed25519.pub`.
+
+<Tabs items={["Windows", "Linux", "macOS"]}>
+  <Tab value="Windows">
+
+    В **Git Bash** скопируйте ключ в буфер обмена:
+
+    <Terminal>
+
+    ```bash title="Терминал"
+    clip < ~/.ssh/id_ed25519.pub
+    ```
+
+    </Terminal>
+
+  </Tab>
+  <Tab value="Linux">
+
+    Выведите ключ в терминале и скопируйте всю строку от `ssh-ed25519` до комментария в конце:
+
+    <Terminal>
+
+    ```bash title="Терминал"
+    cat ~/.ssh/id_ed25519.pub
+    ```
+
+    </Terminal>
+
+  </Tab>
+  <Tab value="macOS">
+
+    В **Terminal** скопируйте ключ в буфер обмена:
+
+    <Terminal>
+
+    ```bash title="Терминал"
+    pbcopy < ~/.ssh/id_ed25519.pub
+    ```
+
+    </Terminal>
+
+  </Tab>
+</Tabs>
+
+Заполните форму на GitHub:
+
+- **Title** - название компьютера, по которому вы узнаете ключ, например `Alexandr-Linux-PC`.
+- **Key type** - `Authentication Key`.
+- **Key** - скопированная строка целиком.
+
+Нажмите **Add SSH key**. Если GitHub попросит подтвердить вход, следуйте подсказкам на экране. Убедитесь, что ключ появился в списке.
+
+## Шаг 4. Проверьте подключение
+
+Выполните [проверку SSH-доступа](../../reference/ssh.mdx#github-test) в том же терминале:
+
+<Terminal output={`Hi IvanIvanov! You've successfully authenticated, but GitHub does not provide shell access.`}>
+
+```bash title="Терминал"
+ssh -T git@github.com
+```
+
+</Terminal>
+
+При первом подключении сравните отпечаток сервера с [официальным списком GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints). Выберите строку для типа ключа, который показал терминал. Введите `yes` только при полном совпадении. Если терминал запросит парольную фразу, введите её.
+
+В примере вывода вместо `IvanIvanov` должен появиться ваш логин GitHub. Сообщение означает, что GitHub узнал вас по ключу и разрешил работу с репозиториями по SSH. Доступ к командной строке сервера GitHub для этого не нужен.
+
+Если вы получили `Permission denied (publickey)`, проверьте [какой ключ использует SSH](../../reference/ssh.mdx#github-test) и повторите подключение.
