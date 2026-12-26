@@ -3,7 +3,7 @@ import fs from "node:fs/promises"
 import path from "node:path"
 
 const outDir = "pdfs"
-const urls = ["/docs"]
+const urls = ["/course"]
 
 async function exportPdf(
   browser: Awaited<ReturnType<typeof puppeteer.launch>>,

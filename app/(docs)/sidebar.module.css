@@ -1,0 +1,29 @@
+.downloads {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--color-fd-border);
+  background: var(--color-fd-card);
+}
+
+/* Spacious wraps custom menu items inside its scrollable page tree. */
+div:has(> div > .downloads) {
+  min-height: 100%;
+}
+
+div:has(> .downloads) {
+  order: 1;
+  position: sticky;
+  bottom: 0;
+  margin-block: auto 0;
+}
+
+div:has(> div > div > .downloads) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 4rem;
+  mask-image: none;
+}
+
+@media (width < 48rem) {
+  .downloads {
+    background: var(--color-fd-background);
+  }
+}

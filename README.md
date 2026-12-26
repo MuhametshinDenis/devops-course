@@ -9,14 +9,14 @@
 | №   | Лабораторная работа                  | Инструменты и темы                                         |
 | --- | ------------------------------------ | ---------------------------------------------------------- |
 | 1   | Первое развёртывание приложения      | VirtualBox, Ubuntu Server, SSH, PostgreSQL, systemd, Nginx |
-| 2   | Git и основы CI/CD                   | Git, GitLab, автоматические проверки                       |
+| 2   | Git и основы CI/CD                   | Git, GitHub, GitHub Actions                                |
 | 3   | Знакомство с облачными платформами   | Vercel, Supabase                                           |
 | 4   | Docker и контейнеризация             | Dockerfile, Docker Compose, тома                           |
-| 5   | Автоматизация сборки и развёртывания | GitLab CI/CD, Container Registry, откат релиза             |
+| 5   | Автоматизация сборки и развёртывания | GitHub Actions, GHCR, откат релиза                         |
 | 6   | Автоматизация инфраструктуры         | Ansible, inventory, playbooks                              |
 | 7   | Kubernetes и оркестрация контейнеров | K3s, kubectl, Ingress                                      |
 
-Начните с [главы о первом развёртывании](./content/docs/first-app-deployment/index.mdx). Полный перечень тем и ожидаемых результатов есть в [плане курса](./COURSE_PLAN.md).
+Начните с [главы о первом развёртывании](./content/docs/course/first-app-deployment/index.mdx). Полный перечень тем и ожидаемых результатов есть в [плане курса](./COURSE_PLAN.md).
 
 ## Локальный запуск сайта
 
@@ -27,7 +27,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Откройте [лендинг](http://localhost:3000) или сразу перейдите к [материалам курса](http://localhost:3000/docs).
+Откройте [лендинг](http://localhost:3000), [материалы курса](http://localhost:3000/course) или [справочник](http://localhost:3000/reference).
 
 ## Структура репозитория
 

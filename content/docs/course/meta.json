@@ -1,0 +1,7 @@
+{
+  "title": "Курс DevOps",
+  "description": "Последовательное изучение DevOps на практике",
+  "icon": "BookOpen",
+  "root": true,
+  "pages": ["index", "first-app-deployment", "git-and-fundamentals-ci-cd"]
+}

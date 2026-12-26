@@ -1,0 +1,55 @@
+---
+title: Nginx и обратный прокси
+description: Подключение файла конфигурации через ln -s, проверка nginx -t и маршрутизация запросов к MiniMarket.
+---
+
+import { Terminal } from "@/components/terminal"
+
+**Обратный прокси** принимает запрос браузера и передаёт его приложению. В MiniMarket Nginx слушает порт `80` в Ubuntu, сайт работает на порту `3000`, а API - на `8000`. Установите Nginx командой `sudo apt install nginx` и подготовьте [конфигурацию магазина](../course/first-app-deployment/setup-nginx.mdx).
+
+## Как включить сайт? [#enable]
+
+В Ubuntu файлы сайтов хранятся в `/etc/nginx/sites-available/`. Чтобы Nginx загрузил конфигурацию MiniMarket, создайте ссылку в `sites-enabled`:
+
+<Terminal>
+
+```bash title="Терминал"
+sudo ln -s /etc/nginx/sites-available/minimarket /etc/nginx/sites-enabled/minimarket
+```
+
+</Terminal>
+
+`ln -s` создаёт символическую ссылку. Первый путь указывает на исходный файл, второй - на место, где появится ссылка. Когда вы редактируете исходный файл, ссылка продолжает указывать на него. Создавать её заново после каждой правки не нужно.
+
+Если команда выдала `File exists`, выполните `ls -l /etc/nginx/sites-enabled/minimarket`. После стрелки `->` должен стоять путь к исходному файлу. Если это так, переходите к проверке.
+
+## Как проверить и применить настройки? [#test]
+
+<Terminal>
+
+```bash title="Терминал"
+sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
+```
+
+</Terminal>
+
+`nginx -t` проверяет синтаксис и доступность файлов, указанных в конфигурации. При успехе вы увидите `syntax is ok` и `test is successful`. При ошибке найдите в сообщении имя файла и номер строки.
+
+Оператор `&&` останавливает цепочку при первой ошибке. Если проверка прошла, `enable --now` включает автозапуск и запускает Nginx. Затем `reload` применяет настройки. При дальнейших правках достаточно выполнить `sudo nginx -t && sudo systemctl reload nginx`.
+
+## Почему важен слеш в proxy_pass? [#routes]
+
+Директива `location` выбирает правило по пути запроса. `proxy_pass` задаёт адрес приложения, которому Nginx передаст запрос.
+
+| Запрос браузера  | Правило           | Что получает приложение   |
+| ---------------- | ----------------- | ------------------------- |
+| `/api`           | `location = /api` | API получает `/`          |
+| `/api/products`  | `location /api/`  | API получает `/products`  |
+| `/api/docs-json` | `location /api/`  | API получает `/docs-json` |
+| `/catalog`       | `location /`      | Web получает `/catalog`   |
+
+В `proxy_pass http://127.0.0.1:8000/;` конечный слеш задаёт путь `/`. Nginx заменяет совпавшую часть `/api/` этим путём. Для сайта используется `proxy_pass http://127.0.0.1:3000;` без пути, поэтому исходный адрес сохраняется.
+
+`proxy_set_header Host $http_host` передаёт приложению имя и порт из запроса браузера. `X-Forwarded-Proto $scheme` передаёт исходный протокол. Проверьте оба маршрута [командой curl](./curl.mdx#diagnostics).
+
+[Документация proxy_pass](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass) · [Параметры запуска Nginx](https://nginx.org/en/docs/switches.html)

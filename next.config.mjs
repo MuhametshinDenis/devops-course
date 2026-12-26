@@ -15,16 +15,10 @@ const config = {
       }
     : {
         async rewrites() {
-          return [
-            {
-              source: '/docs/:path*.md',
-              destination: '/llms.mdx/docs/:path*.md',
-            },
-            {
-              source: '/docs/:path*.txt',
-              destination: '/llms.mdx/docs/:path*.txt',
-            },
-          ];
+          return ['md', 'txt'].map((extension) => ({
+            source: `/:section(course|reference)/:path*.${extension}`,
+            destination: `/llms.mdx/:section/:path*.${extension}`,
+          }));
         },
       }),
   serverExternalPackages: ['@takumi-rs/core'],

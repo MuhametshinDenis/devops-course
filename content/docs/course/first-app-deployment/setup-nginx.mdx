@@ -1,0 +1,167 @@
+---
+title: Настройка Nginx и проброс порта
+description: Проксирование запросов к Web и API через Nginx и доступ к MiniMarket с основного компьютера через VirtualBox.
+---
+
+import { Terminal } from "@/components/terminal"
+import { Callout } from "fumadocs-ui/components/callout"
+import { GraphView } from "@/components/graph-view"
+
+К этому моменту [веб-приложение и API должны работать в Ubuntu](./application-deployment.mdx). Вы настроите единый адрес магазина для браузера. [**Nginx**](../../reference/nginx.mdx#routes) будет обратным прокси - он примет запрос и передаст его фронтенду или бэкенду по адресу запроса.
+
+Проследите путь запроса сверху вниз. Выберите любой узел, чтобы увидеть, что происходит на этом этапе. До Nginx оба запроса идут одним путём. Дальше зелёная линия ведёт к страницам магазина, а голубая - к API.
+
+<GraphView
+  direction="down"
+  graph={{
+    nodes: [
+      {
+        id: "browser",
+        text: "Браузер на компьютере",
+        label: "localhost:8000",
+        description:
+          "Браузер запрашивает главную страницу по пути / или список товаров по пути /api/products.",
+        lane: "neutral",
+        icon: "browser",
+      },
+      {
+        id: "virtualbox",
+        text: "VirtualBox",
+        label: "ПК :8000 · Ubuntu :80",
+        description:
+          "VirtualBox пересылает запрос с порта 8000 основного компьютера на порт 80 виртуальной машины. Путь запроса сохраняется.",
+        lane: "neutral",
+        icon: "virtualMachine",
+      },
+      {
+        id: "nginx",
+        text: "Nginx в Ubuntu",
+        label: "Порт 80",
+        description:
+          "Nginx передаёт бэкенду запросы к /api и все запросы, путь которых начинается с /api/. Остальные запросы получает фронтенд.",
+        lane: "neutral",
+        icon: "proxy",
+      },
+      {
+        id: "web",
+        text: "Web - страницы магазина",
+        label: "Порт 3000 · /",
+        description:
+          "Фронтенд получает исходный путь. Для запроса к / он возвращает главную страницу магазина.",
+        lane: "primary",
+        icon: "web",
+      },
+      {
+        id: "api",
+        text: "API - список товаров",
+        label: "Порт 8000 · /products",
+        description:
+          "Nginx заменяет /api/ на /, поэтому бэкенд в Ubuntu получает запрос к /products на своём порту 8000.",
+        lane: "secondary",
+        icon: "api",
+      },
+    ],
+    links: [
+      { source: "browser", target: "virtualbox" },
+      { source: "virtualbox", target: "nginx" },
+      { source: "nginx", target: "web" },
+      { source: "nginx", target: "api" },
+    ],
+  }}
+/>
+
+Браузер запрашивает `/api/products`, а бэкенд обрабатывает `/products`. [Завершающий слеш в настройке proxy_pass](../../reference/nginx.mdx#routes) указывает Nginx заменить префикс `/api/` на `/`.
+
+## Шаг 1. Установите и настройте Nginx
+
+В Ubuntu через SSH [установите Nginx через APT](../../reference/apt.mdx#install) и [откройте новый файл в nano](../../reference/terminal.mdx#files):
+
+<Terminal>
+
+```bash title="Терминал"
+sudo apt install nginx
+sudo nano /etc/nginx/sites-available/minimarket
+```
+
+</Terminal>
+
+Вставьте конфигурацию. Блок `server` описывает сайт на порту 80, а блоки `location` выбирают, куда направить запрос в зависимости от его пути.
+
+```nginx title="/etc/nginx/sites-available/minimarket"
+server {
+    listen 80;
+    server_name localhost 127.0.0.1;
+
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    location = /api {
+        proxy_pass http://127.0.0.1:8000/;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000/;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+    }
+}
+```
+
+Сохраните файл через **Ctrl+O**, Enter и выйдите через **Ctrl+X**. Nginx передаст `/api/products` бэкенду как `/products`, а остальные пути вне `/api` - фронтенду.
+
+[Создайте ссылку на конфигурацию](../../reference/nginx.mdx#enable) один раз. После каждой правки [проверьте и примените настройки](../../reference/nginx.mdx#test).
+
+<Terminal>
+
+```bash title="Терминал"
+sudo ln -s /etc/nginx/sites-available/minimarket /etc/nginx/sites-enabled/minimarket
+sudo nginx -t && sudo systemctl enable --now nginx && sudo systemctl reload nginx
+```
+
+</Terminal>
+
+Если проверка прошла, [проверьте оба маршрута через curl](../../reference/curl.mdx#diagnostics):
+
+<Terminal>
+
+```bash title="Терминал"
+curl --fail --silent --show-error --output /dev/null http://127.0.0.1/
+curl --fail --silent --show-error --output /dev/null http://127.0.0.1/api/docs-json
+```
+
+</Terminal>
+
+Первая команда проверяет фронтенд, вторая - API. При успехе они завершаются без вывода.
+
+## Шаг 2. Пробросьте порт для браузера
+
+На **основном компьютере** откройте настройки виртуальной машины в VirtualBox. На вкладке **Network** выберите адаптер с режимом [**NAT**](../../reference/virtualbox.mdx#nat), откройте **Port Forwarding** и добавьте второе правило по аналогии с [пробросом SSH-порта](./setup-ssh.mdx). Если настройки сети недоступны, выключите Ubuntu командой [`sudo poweroff`](../../reference/systemd.mdx#poweroff), добавьте правило и снова запустите машину.
+
+| Поле           | Значение          |
+| -------------- | ----------------- |
+| **Name**       | `MiniMarket HTTP` |
+| **Protocol**   | `TCP`             |
+| **Host IP**    | `127.0.0.1`       |
+| **Host Port**  | `8000`            |
+| **Guest IP**   | Оставьте пустым   |
+| **Guest Port** | `80`              |
+
+Сохраните правило и запустите виртуальную машину. Порт `8000` основного компьютера ведёт к Nginx на порту `80` в Ubuntu. Внутренний порт API `8000` используется только внутри виртуальной машины.
+
+## Шаг 3. Проверьте магазин в браузере
+
+Откройте [http://localhost:8000](http://localhost:8000) в браузере на основном компьютере. Для отдельной проверки бэкенда откройте [http://localhost:8000/api/docs-json](http://localhost:8000/api/docs-json). Вы должны увидеть JSON с описанием API. Вернитесь в магазин. На экране входа выберите **Создать администратора**, задайте email и пароль длиной от 12 до 128 символов. Затем проверьте, что можете войти, добавить тестовый товар и увидеть его в каталоге. Эта проверка охватывает Web, API и запись данных в PostgreSQL.
+
+<Callout type="info" title="Адрес учебного магазина">
+  Открывайте магазин через `localhost:8000`. Это локальный адрес на основном
+  компьютере. Доступ к магазину ограничен вашим компьютером.
+</Callout>
+
+## Если что-то не работает
+
+| Проблема                                                        | Что проверить                                                                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nginx отвечает `502 Bad Gateway`                                | Проверьте [адреса Web и API через curl](../../reference/curl.mdx#http), затем посмотрите [журнал службы](../../reference/systemd.mdx#logs). |
+| Магазин открывается внутри Ubuntu, но не на основном компьютере | Проверьте, что машина запущена и в VirtualBox сохранено правило с **Host Port** `8000` и **Guest Port** `80`.                               |

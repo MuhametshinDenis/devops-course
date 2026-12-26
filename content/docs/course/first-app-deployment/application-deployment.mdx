@@ -1,0 +1,251 @@
+---
+title: Развёртывание приложения
+description: Клонирование MiniMarket, настройка подключения к PostgreSQL, сборка и запуск Web и API через systemd.
+---
+
+import { Terminal } from "@/components/terminal"
+import { File, Files, Folder } from "fumadocs-ui/components/files"
+
+В этом уроке вы скопируете исходный код MiniMarket, подключите его к [подготовленной базе PostgreSQL](./setup-postgresql.mdx) и запустите обе части приложения как службы Ubuntu. Все команды выполняйте **в терминале Ubuntu через SSH**.
+
+## Как устроен MiniMarket
+
+| Компонент                                                                         | Что делает                                                                                                                                           |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Web** - `apps/web`, [Next.js](../../reference/node-pnpm.mdx#build), порт `3000` | Показывает страницы магазина. Браузер отправляет запросы за данными по адресам, которые начинаются с `/api/`.                                        |
+| **API** - `apps/api`, [NestJS](../../reference/node-pnpm.mdx#build), порт `8000`  | Обрабатывает запросы, например вход в магазин и чтение каталога. API - это набор адресов и правил, по которым клиент обращается к серверу.           |
+| **PostgreSQL** - порт `5432`                                                      | Хранит пользователей, сеансы и товары. К базе обращается API через [Prisma](../../reference/node-pnpm.mdx#prisma) - библиотеку для работы с данными. |
+
+## Шаг 1. Скопируйте исходный код на сервер
+
+Обновите список пакетов и [установите через APT](../../reference/apt.mdx#install) Git для загрузки проекта, [curl](../../reference/curl.mdx#download) для проверки ответов приложения и [nano](../../reference/terminal.mdx#files) для редактирования настроек.
+
+<Terminal>
+
+```bash title="Терминал"
+sudo apt update
+sudo apt install git curl nano
+```
+
+</Terminal>
+
+Если вы скачиваете проект впервые, [скопируйте репозиторий](../../reference/git.mdx#clone) в домашний каталог. Затем [проверьте путь и содержимое папки](../../reference/terminal.mdx#directories).
+
+<Terminal>
+
+```bash title="Терминал"
+cd ~
+git clone https://github.com/MuhametshinDenis/devops-course-project-01.git
+cd devops-course-project-01
+pwd
+ls -a
+```
+
+</Terminal>
+
+Если проект уже скачан, перейдите в его папку и выполните только `pwd` и `ls -a`. В выводе `pwd` ожидайте путь вида `/home/ваше_имя/devops-course-project-01`. В списке файлов найдите `apps` и `.env.example`.
+
+<Files>
+  <Folder name="devops-course-project-01" defaultOpen>
+    <Folder name="apps" defaultOpen>
+      <Folder name="api" />
+      <Folder name="web" />
+    </Folder>
+    <File name=".env.example" />
+    <File name="README.md" />
+    <File name="docker-compose.yml" />
+  </Folder>
+</Files>
+
+## Шаг 2. Установите Node.js и pnpm
+
+Для запуска Web и API нужна [среда Node.js 24](../../reference/node-pnpm.mdx#install). Менеджер пакетов pnpm установит библиотеки обеих частей проекта. Сначала [скачайте через curl](../../reference/curl.mdx#download) сценарий, который добавит источник пакетов NodeSource. Если загрузка завершилась ошибкой, остановитесь.
+
+<Terminal>
+
+```bash title="Терминал"
+curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/nodesource-setup-24.sh
+```
+
+</Terminal>
+
+[Установите Node.js и pnpm](../../reference/node-pnpm.mdx#install) и проверьте версии:
+
+<Terminal output={`v24.12.0
+11.6.2
+12.23.0
+/usr/bin/node`}>
+
+```bash title="Терминал"
+sudo bash /tmp/nodesource-setup-24.sh
+sudo apt install nodejs
+sudo npm install --global pnpm@12.23.0
+node --version
+npm --version
+pnpm --version
+command -v node
+```
+
+</Terminal>
+
+Проверьте версии Node.js (`v24.` в начале) и pnpm (`12.23.0`). Запомните путь из `command -v node` для настройки служб.
+
+## Шаг 3. Настройте переменные окружения и соберите приложения
+
+Переменные окружения задают настройки приложения, например адрес базы и порт API. [Скопируйте шаблон в файл `.env` и откройте его в nano](../../reference/terminal.mdx#files) **в корне репозитория**:
+
+<Terminal>
+
+```bash title="Терминал"
+cd ~/devops-course-project-01
+cp -n .env.example .env
+chmod 600 .env
+nano .env
+```
+
+</Terminal>
+
+В редакторе задайте следующие значения:
+
+```dotenv title=".env"
+DATABASE_USER=minimarket
+DATABASE_PASSWORD=ЗАМЕНИТЕ_НА_СВОЙ_ПАРОЛЬ
+DATABASE_HOST=127.0.0.1
+DATABASE_PORT=5432
+DATABASE_NAME=minimarket
+DATABASE_URL="postgres://${DATABASE_USER}:${DATABASE_PASSWORD}@${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_NAME}?schema=public"
+
+APPLICATION_API_PORT=8000
+API_URL=http://127.0.0.1:8000
+```
+
+В `DATABASE_PASSWORD` подставьте пароль роли `minimarket` из предыдущего урока. Приложение подставит значения переменных в `DATABASE_URL` и получит адрес подключения к PostgreSQL. Сохраните файл через **Ctrl+O**, Enter и выйдите через **Ctrl+X**. Не добавляйте `.env` в Git.
+
+Из корня проекта установите [зависимости](../../reference/node-pnpm.mdx#dependencies). Параметр `-C` указывает папку приложения. После установки создайте клиент Prisma и примените [миграции](../../reference/node-pnpm.mdx#prisma) - изменения структуры базы, которые создадут таблицы магазина. Затем [соберите обе части](../../reference/node-pnpm.mdx#build). При ошибке остановитесь и проверьте вывод.
+
+<Terminal>
+
+```bash title="Терминал"
+pnpm -C apps/api install --frozen-lockfile
+pnpm -C apps/web install --frozen-lockfile
+pnpm -C apps/api db:generate
+pnpm -C apps/api db:migrate
+pnpm -C apps/api build
+pnpm -C apps/web build
+```
+
+</Terminal>
+
+После успешной сборки в `apps/api` появится каталог `dist`, а в `apps/web` - каталог `.next`. Эти файлы понадобятся при запуске служб.
+
+## Шаг 4. Настройте фоновый запуск и автозапуск
+
+Чтобы MiniMarket работал после выхода из SSH и перезагрузки, настройте две [службы systemd](../../reference/systemd.mdx#unit). Служба описывает, как запускать программу в фоне и что делать при сбое. [Проверьте имя пользователя](../../reference/terminal.mdx#identity) и полный путь к проекту:
+
+<Terminal output={`alexandr
+/home/alexandr/devops-course-project-01
+/usr/bin/node`}>
+
+```bash title="Терминал"
+whoami
+cd ~/devops-course-project-01
+pwd
+command -v node
+```
+
+</Terminal>
+
+В двух файлах ниже замените `alexandr` на имя из `whoami`, путь `/home/alexandr/devops-course-project-01` на результат `pwd`, а `/usr/bin/node` на путь из `command -v node`, если он отличается.
+
+Откройте файл службы API в редакторе:
+
+<Terminal>
+
+```bash title="Терминал"
+sudo nano /etc/systemd/system/minimarket-api.service
+```
+
+</Terminal>
+
+Вставьте конфигурацию с вашими значениями. Сохраните через **Ctrl+O**, Enter и выйдите через **Ctrl+X**.
+
+```ini title="/etc/systemd/system/minimarket-api.service"
+[Unit]
+Description=MiniMarket API
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=alexandr
+WorkingDirectory=/home/alexandr/devops-course-project-01/apps/api
+ExecStart=/usr/bin/node dist/main.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Затем откройте файл службы Web:
+
+<Terminal>
+
+```bash title="Терминал"
+sudo nano /etc/systemd/system/minimarket-web.service
+```
+
+</Terminal>
+
+Вставьте и сохраните конфигурацию:
+
+```ini title="/etc/systemd/system/minimarket-web.service"
+[Unit]
+Description=MiniMarket Web
+After=minimarket-api.service
+
+[Service]
+User=alexandr
+WorkingDirectory=/home/alexandr/devops-course-project-01/apps/web
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+```
+
+[Включите автозапуск и проверьте состояние служб](../../reference/systemd.mdx#start).
+
+<Terminal output={`active
+active`}>
+
+```bash title="Терминал"
+sudo systemctl daemon-reload
+sudo systemctl enable --now minimarket-api minimarket-web
+systemctl is-active minimarket-api minimarket-web
+```
+
+</Terminal>
+
+Ожидайте две строки `active`. Затем [проверьте ответы API и Web через curl](../../reference/curl.mdx#http):
+
+<Terminal>
+
+```bash title="Терминал"
+curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/docs-json
+curl --fail --silent --show-error --output /dev/null http://127.0.0.1:3000/
+```
+
+</Terminal>
+
+При успехе обе команды завершаются без вывода. Если запуск ещё идёт, повторите проверку через несколько секунд.
+
+## Если что-то не работает
+
+| Проблема                                  | Что проверить                                                                                                                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm` сообщает о несовпадении lock-файла | Проверьте версию pnpm и каталог приложения. В каждой части проекта свой lock-файл.                                                                                           |
+| Prisma не может подключиться к базе       | Повторите [проверку через psql](../../reference/postgresql.mdx#connection). Сверьте имя базы, пользователя и пароль с корневым `.env`.                                       |
+| Служба не запускается                     | Выполните [`sudo journalctl -u minimarket-api -n 50 --no-pager`](../../reference/systemd.mdx#logs) или ту же команду с `minimarket-web`. Проверьте пути и успешность сборки. |
+
+После успешной проверки обеих служб переходите к [настройке Nginx и доступа к магазину](./setup-nginx.mdx).

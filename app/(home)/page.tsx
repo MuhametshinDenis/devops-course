@@ -1,6 +1,6 @@
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/cn"
-import { appName, docsRoute } from "@/lib/shared"
+import { appName, courseRoute } from "@/lib/shared"
 import {
   ArrowDown,
   ArrowRight,
@@ -18,10 +18,10 @@ import Link from "next/link"
 import { landingNavigation } from "./landing-navigation"
 import styles from "./landing.module.css"
 
-const firstLabUrl = `${docsRoute}/first-app-deployment`
+const firstLabUrl = `${courseRoute}/first-app-deployment`
 
 const publishedMaterials = [
-  { title: "Все материалы", href: docsRoute },
+  { title: "Все материалы", href: courseRoute },
   { title: "Первое развёртывание", href: firstLabUrl },
   { title: "Подготовка VirtualBox", href: `${firstLabUrl}/virtualbox` },
   {
@@ -49,9 +49,9 @@ const modules = [
   {
     title: "Git и основы CI/CD",
     icon: GitBranch,
-    tools: ["Git", "GitLab", "GitLab CI"],
+    tools: ["Git", "GitHub", "GitHub Actions"],
     outcome:
-      "Настроите работу с ветками и merge request, а затем добавите автоматический запуск тестов.",
+      "Создадите ветку для своей задачи, откроете Pull Request и настроите автоматический запуск тестов.",
   },
   {
     title: "Знакомство с облачными платформами",
@@ -70,7 +70,7 @@ const modules = [
   {
     title: "Автоматизация сборки и развёртывания",
     icon: Workflow,
-    tools: ["GitLab CI/CD", "Container Registry", "SSH"],
+    tools: ["GitHub Actions", "GHCR", "SSH"],
     outcome:
       "Настроите сборку и публикацию Docker-образа, деплой на сервер и откат версии.",
   },
@@ -95,13 +95,13 @@ const developmentCycle = [
     icon: GitBranch,
     title: "Изменения проходят ревью",
     detail:
-      "Работаете в отдельной ветке и предлагаете изменения через Merge Request. История Git помогает понять, что изменилось и в какой версии.",
+      "Работаете в отдельной ветке и предлагаете изменения через Pull Request. История Git помогает понять, что изменилось и в какой версии.",
   },
   {
     icon: Workflow,
     title: "Проверки запускаются автоматически",
     detail:
-      "GitLab CI запускает тесты при изменении кода. Пайплайн собирает версионированный Docker-образ и публикует его в Container Registry.",
+      "GitHub Actions запускает тесты при изменении кода. Пайплайн собирает версионированный Docker-образ и публикует его в GitHub Container Registry.",
   },
   {
     icon: Container,

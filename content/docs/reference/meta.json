@@ -1,0 +1,21 @@
+{
+  "title": "Справочник",
+  "description": "Команды, инструменты и техническая документация",
+  "icon": "Library",
+  "root": true,
+  "pages": [
+    "index",
+    "virtualbox",
+    "terminal",
+    "editors",
+    "apt",
+    "ssh",
+    "git",
+    "github-actions",
+    "postgresql",
+    "node-pnpm",
+    "systemd",
+    "curl",
+    "nginx"
+  ]
+}

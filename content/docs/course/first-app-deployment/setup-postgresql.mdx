@@ -1,0 +1,71 @@
+---
+title: Установка и настройка PostgreSQL
+description: Установка PostgreSQL в Ubuntu Server и создание отдельной базы и пользователя для MiniMarket.
+---
+
+import { Terminal } from "@/components/terminal"
+
+В первых шагах развёртывания вы подготовите [**PostgreSQL**](../../reference/postgresql.mdx#ready) - сервер базы данных. MiniMarket будет хранить в нём пользователей, сеансы и товары.
+
+Для работы нужна Ubuntu Server с настроенным [подключением по SSH](./setup-ssh.mdx). Все команды этого урока выполняйте **в терминале Ubuntu через SSH**. Команды для консоли PostgreSQL выделены отдельно.
+
+## Шаг 1. Установите PostgreSQL
+
+[Установите пакет](../../reference/apt.mdx#install), [включите автозапуск](../../reference/systemd.mdx#start) и [проверьте готовность сервера](../../reference/postgresql.mdx#ready). Если `pg_isready` выводит `accepting connections`, войдите в `psql` - консоль для работы с базой данных.
+
+<Terminal output={`/var/run/postgresql:5432 - accepting connections`}>
+
+```bash title="Терминал"
+sudo apt update
+sudo apt install postgresql
+sudo systemctl enable --now postgresql
+pg_isready
+```
+
+</Terminal>
+
+<Terminal output={`postgres=#`}>
+
+```bash title="Терминал"
+sudo -u postgres psql
+```
+
+</Terminal>
+
+## Шаг 2. Создайте пользователя и базу приложения
+
+Когда появится приглашение `postgres=#`, [создайте роль и базу](../../reference/postgresql.mdx#database). Роль - учётная запись, под которой MiniMarket будет подключаться к PostgreSQL. Вводите строки по очереди в консоли `psql`.
+
+<Terminal>
+
+```sql title="Терминал"
+CREATE ROLE minimarket LOGIN;
+\password minimarket
+CREATE DATABASE minimarket OWNER minimarket;
+\q
+```
+
+</Terminal>
+
+На запрос `\password` дважды введите новый пароль роли `minimarket`. Используйте длинный уникальный пароль из латинских букв, цифр, дефисов и подчёркиваний. Сохраните его для файла `.env`.
+
+## Шаг 3. Проверьте подключение к базе
+
+Выйдя из `psql`, [проверьте подключение по паролю](../../reference/postgresql.mdx#connection) в терминале Ubuntu:
+
+<Terminal output={` current_database | current_user
+------------------+--------------
+ minimarket       | minimarket
+(1 row)`}>
+
+```bash title="Терминал"
+psql -h 127.0.0.1 -U minimarket -d minimarket -W -c 'SELECT current_database(), current_user;'
+```
+
+</Terminal>
+
+Введите пароль роли `minimarket`. В обеих колонках должно появиться `minimarket`.
+
+Если сервер недоступен, проверьте [состояние PostgreSQL](../../reference/systemd.mdx#status) командой `systemctl status postgresql`.
+
+Теперь у вас есть база и проверенные учётные данные. Они понадобятся при [настройке приложения](./application-deployment.mdx).

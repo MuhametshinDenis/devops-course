@@ -1,0 +1,83 @@
+---
+title: PostgreSQL и psql
+description: Проверка PostgreSQL, создание роли и базы MiniMarket, подключение по паролю и проверка текущего пользователя.
+---
+
+import { Terminal } from "@/components/terminal"
+
+**PostgreSQL** хранит данные приложения. **psql** - клиент, через который вы отправляете серверу запросы. В Ubuntu установите сервер командой `sudo apt install postgresql`, затем запустите службу и включите автозапуск командой `sudo systemctl enable --now postgresql`.
+
+## Как проверить запуск сервера? [#ready]
+
+В терминале Ubuntu проверьте готовность сервера:
+
+<Terminal output={`/var/run/postgresql:5432 - accepting connections`}>
+
+```bash title="Терминал"
+pg_isready
+```
+
+</Terminal>
+
+`pg_isready` проверяет, принимает ли сервер соединения. Сообщение `accepting connections` означает, что он готов. Оно ничего не говорит о правильности пароля приложения. При `no response` проверьте [состояние службы](./systemd.mdx#status) командой `systemctl status postgresql`.
+
+Если сервер принимает соединения, откройте консоль администратора:
+
+<Terminal output={`postgres=#`}>
+
+```bash title="Терминал"
+sudo -u postgres psql
+```
+
+</Terminal>
+
+`sudo -u postgres` запускает клиент от имени системного пользователя `postgres`. В стандартной установке Ubuntu это позволяет войти в PostgreSQL как администратор через локальное соединение. Приглашение `postgres=#` означает, что вы внутри `psql`.
+
+## Как создать пользователя и базу? [#database]
+
+Введите строки по очереди **в консоли psql**. Пример рассчитан на новую установку. Для уже созданной базы переходите к проверке входа.
+
+<Terminal>
+
+```sql title="Терминал"
+CREATE ROLE minimarket LOGIN;
+\password minimarket
+CREATE DATABASE minimarket OWNER minimarket;
+\q
+```
+
+</Terminal>
+
+- `CREATE ROLE` создаёт роль - учётную запись в PostgreSQL. Свойство `LOGIN` разрешает ей подключаться.
+- `\password minimarket` запрашивает новый пароль дважды. Так пароль не попадает в текст SQL-запроса, который вы вводите вручную. Сохраните его для настройки `.env`.
+- `CREATE DATABASE` создаёт базу. После `OWNER` укажите роль владельца. В новой базе Ubuntu 24.04 владелец может создавать таблицы в схеме `public`, где Prisma применит миграции.
+- `\q` закрывает клиент и возвращает вас в терминал Ubuntu. Сервер продолжает работать.
+
+SQL-команды завершаются точкой с запятой. Команды самого клиента `psql` начинаются с обратной косой черты и выполняются по Enter. Если вместо `postgres=#` появилось `postgres-#`, клиент ждёт продолжения SQL-запроса.
+
+## Как проверить пароль приложения? [#connection]
+
+В терминале Ubuntu выполните:
+
+<Terminal output={` current_database | current_user
+------------------+--------------
+ minimarket       | minimarket
+(1 row)`}>
+
+```bash title="Терминал"
+psql -h 127.0.0.1 -U minimarket -d minimarket -W -c 'SELECT current_database(), current_user;'
+```
+
+</Terminal>
+
+| Параметр        | Назначение                                                    |
+| --------------- | ------------------------------------------------------------- |
+| `-h 127.0.0.1`  | Подключиться по TCP к PostgreSQL в этой же виртуальной машине |
+| `-U minimarket` | Войти под ролью приложения                                    |
+| `-d minimarket` | Выбрать базу с таким именем                                   |
+| `-W`            | Запросить пароль перед подключением                           |
+| `-c`            | Выполнить один запрос и завершить клиент                      |
+
+`SELECT` возвращает имя текущей базы и текущей роли. В обеих колонках должно быть `minimarket`. При `password authentication failed` проверьте пароль роли PostgreSQL. При `database does not exist` сверьте имя после `-d` с именем в `CREATE DATABASE`.
+
+[Руководство psql](https://www.postgresql.org/docs/16/app-psql.html) · [Проверка pg_isready](https://www.postgresql.org/docs/16/app-pg-isready.html)

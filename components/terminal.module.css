@@ -1,0 +1,55 @@
+.terminal {
+  margin-block: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 0.875rem;
+  background: var(--color-fd-card);
+}
+
+.terminal > :global(.shiki) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.terminal :global(.shiki) figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.terminal :global(.shiki) figcaption::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 1.5rem;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow:
+    0.75rem 0 #fbbf24,
+    1.5rem 0 var(--color-fd-primary);
+}
+
+.terminal :global(.shiki) code {
+  line-height: 1.5rem;
+}
+
+.terminal pre {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.terminal :global(.shiki .line) {
+  padding-left: 2.25rem;
+}
+
+.terminal :global(.shiki .line)::before {
+  position: absolute;
+  left: 1rem;
+  color: var(--color-fd-accent-foreground);
+  font-weight: 600;
+  content: "$";
+}
